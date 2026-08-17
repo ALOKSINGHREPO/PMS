@@ -1,0 +1,233 @@
+.css-g0fv4t-MuiButtonBase-root-MuiListItemButton-root {
+    display: -webkit-inline-box;
+    display: -webkit-inline-flex;
+    display: -ms-inline-flexbox;
+    display: inline-flex;
+    -webkit-align-items: center;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    background-color: transparent;
+    outline: 0;
+    border: 0;
+    margin: 0;
+    border-radius: 0;
+    padding: 0;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    vertical-align: middle;
+    -moz-appearance: none;
+    -webkit-appearance: none;
+    -webkit-text-decoration: none;
+    text-decoration: none;
+    color: inherit;
+    display: -webkit-box;
+    display: -webkit-flex;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-flex: 1;
+    -webkit-flex-grow: 1;
+    -ms-flex-positive: 1;
+    flex-grow: 1;
+    -webkit-box-pack: start;
+    -ms-flex-pack: start;
+    -webkit-justify-content: flex-start;
+    justify-content: flex-start;
+    -webkit-align-items: center;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    position: relative;
+    -webkit-text-decoration: none;
+    text-decoration: none;
+    min-width: 0;
+    box-sizing: border-box;
+    text-align: left;
+    padding-top: 8px; 
+    padding-bottom: 8px;
+    -webkit-transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+    transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+    padding-left: 16px;
+    padding-right: 16px;
+    color: #242c3a;
+    /* padding-top: 12px; */
+    /* padding-bottom: 12px; */
+    border-radius: 5px;
+    margin-bottom: 5px;
+    padding-left: 16px;
+}
+
+
+.css-15bg8is-MuiButtonBase-root-MuiListItemButton-root {
+    display: -webkit-inline-box;
+    display: -webkit-inline-flex;
+    display: -ms-inline-flexbox;
+    display: inline-flex;
+    -webkit-align-items: center;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    background-color: transparent;
+    outline: 0;
+    border: 0;
+    margin: 0;
+    border-radius: 0;
+    padding: 0;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    vertical-align: middle;
+    -moz-appearance: none;
+    -webkit-appearance: none;
+    -webkit-text-decoration: none;
+    text-decoration: none;
+    color: inherit;
+    display: -webkit-box;
+    display: -webkit-flex;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-flex: 1;
+    -webkit-flex-grow: 1;
+    -ms-flex-positive: 1;
+    flex-grow: 1;
+    -webkit-box-pack: start;
+    -ms-flex-pack: start;
+    -webkit-justify-content: flex-start;
+    justify-content: flex-start;
+    -webkit-align-items: center;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    position: relative;
+    -webkit-text-decoration: none;
+    text-decoration: none;
+    min-width: 0;
+    box-sizing: border-box;
+    text-align: left;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    -webkit-transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+    transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+    padding-left: 16px;
+    padding-right: 16px;
+    color: #242c3a;
+    /* padding-top: 12px; */
+    /* padding-bottom: 12px; */
+    /* border-radius: 5px; */
+    /* margin-bottom: 4.8px; */
+    padding-left: 16px;
+}
+
+.MuiDataGridVariables-2933295239 {
+    --DataGrid-t-spacing-unit: 8px;
+    --DataGrid-t-color-border-base: rgba(224, 224, 224, 1);
+    --DataGrid-t-color-background-base: #ffffff !important;
+    --DataGrid-t-color-background-overlay: #ffffff;
+    --DataGrid-t-color-background-backdrop: rgba(240, 242, 248, 0.38);
+    --DataGrid-t-color-foreground-base: #242c3a;
+    --DataGrid-t-color-foreground-muted: #1b212c;
+    --DataGrid-t-color-foreground-accent: #0043a9;
+    --DataGrid-t-color-foreground-disabled: rgba(0, 0, 0, 0.38);
+    --DataGrid-t-color-foreground-error: #a20e00;
+    --DataGrid-t-color-interactive-hover: rgba(0, 0, 0, 0.04);
+    --DataGrid-t-color-interactive-hover-opacity: 0.04;
+    --DataGrid-t-color-interactive-focus: rgba(from #3366ff r g b / 1);
+    --DataGrid-t-color-interactive-focus-opacity: 0.12;
+    --DataGrid-t-color-interactive-disabled: rgba(from rgba(0, 0, 0, 0.26) r g b / 1);
+    --DataGrid-t-color-interactive-disabled-opacity: 0.38;
+    --DataGrid-t-color-interactive-selected: #3366ff;
+    --DataGrid-t-color-interactive-selected-opacity: 0.08;
+    --DataGrid-t-header-background-base: #f0f2f8;
+    --DataGrid-t-cell-background-pinned: #f0f2f8;
+    --DataGrid-t-radius-base: 4px;
+    --DataGrid-t-typography-font-family-base: 'Poppins', sans-serif;
+    --DataGrid-t-typography-font-weight-light: 300;
+    --DataGrid-t-typography-font-weight-regular: 400;
+    --DataGrid-t-typography-font-weight-medium: 500;
+    --DataGrid-t-typography-font-weight-bold: 700;
+    --DataGrid-t-typography-font-body: 400 0.875rem / 1.643em 'Poppins', sans-serif;
+    --DataGrid-t-typography-font-small: 500 0.68rem / 1.66 'Poppins', sans-serif;
+    --DataGrid-t-typography-font-large: 400 0.875rem / 1.643em 'Poppins', sans-serif;
+    --DataGrid-t-transition-easing-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --DataGrid-t-transition-easing-ease-out: cubic-bezier(0.0, 0, 0.2, 1);
+    --DataGrid-t-transition-easing-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --DataGrid-t-transition-duration-short: 200ms;
+    --DataGrid-t-transition-duration-base: 250ms;
+    --DataGrid-t-transition-duration-long: 300ms;
+    --DataGrid-t-shadow-base: 0px 3px 1px -2px rgba(0, 0, 0, 0.2), 0px 2px 2px 0px rgba(0, 0, 0, 0.14), 0px 1px 5px 0px rgba(0, 0, 0, 0.12);
+    --DataGrid-t-shadow-overlay: 0px 5px 5px -3px rgba(0, 0, 0, 0.2), 0px 8px 10px 1px rgba(0, 0, 0, 0.14), 0px 3px 14px 2px rgba(0, 0, 0, 0.12);
+    --DataGrid-t-z-index-panel: 1300;
+    --DataGrid-t-z-index-menu: 1300;
+}
+
+/* Common DataGrid Compact Styling */
+.data-grid-compact {
+    font-size: 0.875rem !important;
+}
+
+.data-grid-compact .MuiDataGrid-cell {
+    font-size: 0.875rem !important;
+    padding: 4px 8px !important;
+}
+
+.data-grid-compact .MuiDataGrid-columnHeader {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    padding: 8px 12px !important;
+}
+
+.data-grid-compact .MuiDataGrid-columnHeaderTitle {
+    font-size: 0.875rem !important;
+}
+
+.data-grid-compact .MuiChip-root {
+    font-size: 0.875rem !important;
+    height: 20px !important;
+}
+
+/* Main container padding */
+.css-19ve13 {
+    padding: 30px !important;
+}
+
+/* Action buttons styling - make icons less bulky */
+.data-grid-compact .MuiIconButton-root {
+    padding: 4px !important;
+    margin: 0 2px !important;
+}
+
+.data-grid-compact .MuiIconButton-root svg {
+    font-size: 18px !important;
+}
+
+/* Pagination controls styling - make more compact and formal */
+.data-grid-compact .MuiTablePagination-select {
+    padding: 4px 24px 4px 8px !important;
+}
+
+.data-grid-compact .MuiTablePagination-actions {
+    margin-left: 8px !important;
+}
+
+.data-grid-compact .MuiTablePagination-actions button {
+    padding: 4px !important;
+}

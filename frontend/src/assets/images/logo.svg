@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="0 0 800 240" role="img" aria-label="PetroX logo">
+  <title>PetroX Logo</title>
+  <defs>
+    <style>
+      .text { fill: #FFFFFF; }
+      .pump { fill: #E63946; }
+    </style>
+  </defs>
+
+  <!-- Gas pump icon -->
+  <g transform="translate(20,40)">
+    <rect x="0" y="0" rx="16" ry="16" width="120" height="140" class="pump"/>
+    <rect x="22" y="22" rx="8" ry="8" width="76" height="36" fill="#ffffff" opacity="0.85"/>
+    <rect x="-10" y="140" width="160" height="16" class="pump"/>
+    <path d="M120,36
+             c20,0 40,12 40,36
+             v40
+             c0,14 10,24 24,24
+             h10
+             v-16
+             h-10
+             c-4,0 -8,-4 -8,-8
+             v-40
+             c0,-36 -32,-60 -56,-60
+             z" class="pump"/>
+    <path d="M184,96 l18,-16 l12,12 l-18,16 z" fill="#E63946"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g transform="translate(280,140)">
+    <text x="0" y="0" class="text" font-family="Inter, Poppins, Segoe UI, Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="0.5">
+      PetroX
+    </text>
+  </g>
+</svg>
