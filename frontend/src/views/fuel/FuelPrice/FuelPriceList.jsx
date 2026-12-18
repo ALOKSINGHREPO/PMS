@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { Link } from 'react-router-dom';
 import {
   Card,
-  CardHeader,
   CardContent,
   Table,
   TableBody,
@@ -12,6 +11,8 @@ import {
   TableRow,
   Paper,
   Button,
+  Box,
+  Typography,
 } from "@mui/material";
 import { PMS_BL_URL } from 'Constant';
 import MuiTypography from '@mui/material/Typography';
@@ -49,15 +50,13 @@ const FuelPriceList = () => {
       </Breadcrumb>
 
       <Card>
-        <CardHeader 
-          title="Fuel Price Management" 
-          action={
+        <CardContent>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+            <Typography variant="h4">Fuel Price Management</Typography>
             <Button variant="contained" color="primary" component={Link} to="/fuel/prices/create">
               Add Price
             </Button>
-          }
-        />
-        <CardContent>
+          </Box>
           <TableContainer component={Paper}>
             <Table>
               <TableHead>

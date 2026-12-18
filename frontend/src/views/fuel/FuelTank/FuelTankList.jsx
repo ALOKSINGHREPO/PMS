@@ -204,12 +204,15 @@ const FuelTankList = () => {
         <MuiTypography variant="subtitle2" color="primary" className="link-breadcrumb">
           Fuel Tanks
         </MuiTypography>
-        <Button variant="contained" component={Link} to="/fuel/tanks/create">
-          Add Tank
-        </Button>
       </Breadcrumb>
       <Card>
         <CardContent>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+            <Typography variant="h4">Fuel Tanks</Typography>
+            <Button variant="contained" component={Link} to="/fuel/tanks/create">
+              Add Tank
+            </Button>
+          </Box>
           <DataGrid
             rows={rows}
             columns={tankColumns}

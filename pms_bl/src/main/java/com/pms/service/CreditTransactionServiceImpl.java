@@ -1,128 +1,433 @@
 package com.pms.service;
 
 import com.pms.dto.CreditTransactionDTO;
+import com.pms.entity.CreditCustomerEntity;
 import com.pms.entity.CreditTransactionEntity;
+import com.pms.repository.CreditCustomerRepository;
 import com.pms.repository.CreditTransactionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-public class CreditTransactionServiceImpl implements CreditTransactionService {
+@Transactional
+public class CreditTransactionServiceImpl
+        implements CreditTransactionService {
 
-    @Autowired
-    private CreditTransactionRepository creditTransactionRepository;
+    private final CreditTransactionRepository transactionRepository;
+    private final CreditCustomerRepository customerRepository;
 
-    @Autowired
-    private CreditCustomerService creditCustomerService;
+    public CreditTransactionServiceImpl(
+            CreditTransactionRepository transactionRepository,
+            CreditCustomerRepository customerRepository) {
 
-    @Override
-    @Transactional
-    public CreditTransactionDTO recordSale(CreditTransactionDTO transactionDTO) {
-        return recordTransaction(transactionDTO, CreditTransactionEntity.TransactionType.SALE);
+        this.transactionRepository = transactionRepository;
+        this.customerRepository = customerRepository;
     }
 
-    @Override
-    @Transactional
-    public CreditTransactionDTO recordPayment(CreditTransactionDTO transactionDTO) {
-        return recordTransaction(transactionDTO, CreditTransactionEntity.TransactionType.PAYMENT);
-    }
+    // =========================================================
+    // CREDIT SALE
+    // =========================================================
 
     @Override
-    @Transactional
-    public CreditTransactionDTO recordAdjustment(CreditTransactionDTO transactionDTO) {
-        return recordTransaction(transactionDTO, CreditTransactionEntity.TransactionType.ADJUSTMENT);
-    }
+    public CreditTransactionDTO createCreditSale(
+            Long tenantId,
+            Long branchId,
+            Long customerId,
+            BigDecimal amount,
+            String referenceNo,
+            String remarks) {
 
-    private CreditTransactionDTO recordTransaction(CreditTransactionDTO transactionDTO, CreditTransactionEntity.TransactionType type) {
-        CreditTransactionEntity entity = new CreditTransactionEntity();
-        entity.setTenantId(transactionDTO.getTenantId());
-        entity.setBranchId(transactionDTO.getBranchId());
-        entity.setCustomerId(transactionDTO.getCustomerId());
-        entity.setTransactionType(type);
-        entity.setTransactionDate(transactionDTO.getTransactionDate());
-        entity.setAmount(transactionDTO.getAmount());
-        entity.setBalanceBefore(transactionDTO.getBalanceBefore());
-        entity.setBalanceAfter(transactionDTO.getBalanceAfter());
-        if (transactionDTO.getPaymentMode() != null) {
-            entity.setPaymentMode(CreditTransactionEntity.PaymentMode.valueOf(transactionDTO.getPaymentMode()));
+        validateIds(
+                tenantId,
+                branchId,
+                customerId
+        );
+
+        validateAmount(amount);
+
+        CreditCustomerEntity customer =
+                getCustomer(
+                        customerId,
+                        tenantId,
+                        branchId
+                );
+
+        validateActiveCustomer(customer);
+
+        BigDecimal before =
+                zeroIfNull(
+                        customer.getCurrentBalance()
+                );
+
+        BigDecimal after =
+                before.add(amount);
+
+        BigDecimal creditLimit =
+                zeroIfNull(
+                        customer.getCreditLimit()
+                );
+
+        // -----------------------------------------------------
+        // CREDIT LIMIT
+        // -----------------------------------------------------
+
+        if (creditLimit.signum() > 0
+                && after.compareTo(creditLimit) > 0) {
+
+            BigDecimal availableCredit =
+                    creditLimit.subtract(before);
+
+            throw new IllegalArgumentException(
+                    "Credit limit exceeded. Available credit: "
+                            + availableCredit
+            );
         }
-        entity.setReferenceNumber(transactionDTO.getReferenceNumber());
-        entity.setRemarks(transactionDTO.getRemarks());
-        entity.setCreatedBy(transactionDTO.getCreatedBy());
-        entity.setCreatedAt(LocalDateTime.now());
-        
-        CreditTransactionEntity saved = creditTransactionRepository.save(entity);
-        
-        // Update customer outstanding balance
-        if (type == CreditTransactionEntity.TransactionType.SALE) {
-            creditCustomerService.updateOutstandingBalance(transactionDTO.getCustomerId(), transactionDTO.getAmount());
-        } else if (type == CreditTransactionEntity.TransactionType.PAYMENT) {
-            creditCustomerService.updateOutstandingBalance(transactionDTO.getCustomerId(), transactionDTO.getAmount().negate());
+
+        return saveTransaction(
+                customer,
+                tenantId,
+                branchId,
+                customerId,
+                "CREDIT_SALE",
+                amount,
+                before,
+                after,
+                referenceNo,
+                remarks
+        );
+    }
+
+    // =========================================================
+    // PAYMENT
+    // =========================================================
+
+    @Override
+    public CreditTransactionDTO createPayment(
+            Long tenantId,
+            Long branchId,
+            Long customerId,
+            BigDecimal amount,
+            String referenceNo,
+            String remarks) {
+
+        validateIds(
+                tenantId,
+                branchId,
+                customerId
+        );
+
+        validateAmount(amount);
+
+        CreditCustomerEntity customer =
+                getCustomer(
+                        customerId,
+                        tenantId,
+                        branchId
+                );
+
+        validateActiveCustomer(customer);
+
+        BigDecimal before =
+                zeroIfNull(
+                        customer.getCurrentBalance()
+                );
+
+        // -----------------------------------------------------
+        // PAYMENT CANNOT EXCEED OUTSTANDING
+        // -----------------------------------------------------
+
+        if (amount.compareTo(before) > 0) {
+
+            throw new IllegalArgumentException(
+                    "Payment cannot exceed outstanding balance. "
+                            + "Outstanding: "
+                            + before
+            );
         }
-        
-        return toDTO(saved);
+
+        BigDecimal after =
+                before.subtract(amount);
+
+        return saveTransaction(
+                customer,
+                tenantId,
+                branchId,
+                customerId,
+                "PAYMENT",
+                amount,
+                before,
+                after,
+                referenceNo,
+                remarks
+        );
     }
+
+    // =========================================================
+    // SAVE TRANSACTION
+    // =========================================================
+
+    private CreditTransactionDTO saveTransaction(
+            CreditCustomerEntity customer,
+            Long tenantId,
+            Long branchId,
+            Long customerId,
+            String transactionType,
+            BigDecimal amount,
+            BigDecimal before,
+            BigDecimal after,
+            String referenceNo,
+            String remarks) {
+
+        // -----------------------------------------------------
+        // UPDATE CUSTOMER BALANCE
+        // -----------------------------------------------------
+
+        customer.setCurrentBalance(after);
+        customer.setUpdatedAt(LocalDateTime.now());
+
+        customerRepository.save(customer);
+
+        // -----------------------------------------------------
+        // CREATE TRANSACTION
+        // -----------------------------------------------------
+
+        CreditTransactionEntity entity =
+                new CreditTransactionEntity();
+
+        entity.setTenantId(tenantId);
+        entity.setBranchId(branchId);
+        entity.setCustomerId(customerId);
+
+        entity.setTransactionType(transactionType);
+
+        entity.setAmount(amount);
+
+        entity.setBalanceBefore(before);
+        entity.setBalanceAfter(after);
+
+        entity.setTransactionDate(
+                LocalDate.now()
+        );
+
+        entity.setReferenceNo(referenceNo);
+        entity.setRemarks(remarks);
+
+        CreditTransactionEntity saved =
+                transactionRepository.save(entity);
+
+        return toDTO(
+                saved,
+                customer.getCustomerName()
+        );
+    }
+
+    // =========================================================
+    // CUSTOMER HISTORY
+    // =========================================================
 
     @Override
-    public CreditTransactionDTO getById(Long id) {
-        CreditTransactionEntity entity = creditTransactionRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Credit Transaction not found"));
-        return toDTO(entity);
+    @Transactional(readOnly = true)
+    public List<CreditTransactionDTO> getCustomerHistory(
+            Long customerId,
+            Long tenantId,
+            Long branchId) {
+
+        validateIds(
+                tenantId,
+                branchId,
+                customerId
+        );
+
+        CreditCustomerEntity customer =
+                getCustomer(
+                        customerId,
+                        tenantId,
+                        branchId
+                );
+
+        return transactionRepository
+                .findByCustomerIdAndTenantIdAndBranchIdOrderByTransactionDateDescIdDesc(
+                        customerId,
+                        tenantId,
+                        branchId
+                )
+                .stream()
+                .map(transaction ->
+                        toDTO(
+                                transaction,
+                                customer.getCustomerName()
+                        )
+                )
+                .collect(Collectors.toList());
     }
 
-    @Override
-    public List<CreditTransactionDTO> getByCustomer(Long customerId) {
-        return creditTransactionRepository.findByCustomerId(customerId)
-            .stream()
-            .map(this::toDTO)
-            .collect(Collectors.toList());
+    // =========================================================
+    // GET CUSTOMER
+    // =========================================================
+
+    private CreditCustomerEntity getCustomer(
+            Long customerId,
+            Long tenantId,
+            Long branchId) {
+
+        return customerRepository
+                .findByIdAndTenantIdAndBranchId(
+                        customerId,
+                        tenantId,
+                        branchId
+                )
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Credit customer not found for tenant "
+                                        + tenantId
+                                        + ", branch "
+                                        + branchId
+                                        + ", customer "
+                                        + customerId
+                        )
+                );
     }
 
-    @Override
-    public List<CreditTransactionDTO> getByDateRange(Long customerId, LocalDateTime startDate, LocalDateTime endDate) {
-        return creditTransactionRepository.findByCustomerIdAndTransactionDateBetween(customerId, startDate, endDate)
-            .stream()
-            .map(this::toDTO)
-            .collect(Collectors.toList());
+    // =========================================================
+    // VALIDATE IDS
+    // =========================================================
+
+    private void validateIds(
+            Long tenantId,
+            Long branchId,
+            Long customerId) {
+
+        if (tenantId == null) {
+            throw new IllegalArgumentException(
+                    "Tenant ID is required"
+            );
+        }
+
+        if (branchId == null) {
+            throw new IllegalArgumentException(
+                    "Branch ID is required"
+            );
+        }
+
+        if (customerId == null) {
+            throw new IllegalArgumentException(
+                    "Customer ID is required"
+            );
+        }
     }
 
-    @Override
-    public List<CreditTransactionDTO> getAll() {
-        return creditTransactionRepository.findAll()
-            .stream()
-            .map(this::toDTO)
-            .collect(Collectors.toList());
+    // =========================================================
+    // VALIDATE ACTIVE CUSTOMER
+    // =========================================================
+
+    private void validateActiveCustomer(
+            CreditCustomerEntity customer) {
+
+        if (!"ACTIVE".equalsIgnoreCase(
+                customer.getStatus())) {
+
+            throw new IllegalArgumentException(
+                    "Customer account is not active"
+            );
+        }
     }
 
-    @Override
-    @Transactional
-    public void deleteTransaction(Long id) {
-        creditTransactionRepository.deleteById(id);
+    // =========================================================
+    // VALIDATE AMOUNT
+    // =========================================================
+
+    private void validateAmount(
+            BigDecimal amount) {
+
+        if (amount == null
+                || amount.signum() <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Amount must be greater than zero"
+            );
+        }
     }
 
-    private CreditTransactionDTO toDTO(CreditTransactionEntity entity) {
-        CreditTransactionDTO dto = new CreditTransactionDTO();
+    // =========================================================
+    // DTO MAPPER
+    // =========================================================
+
+    private CreditTransactionDTO toDTO(
+            CreditTransactionEntity entity,
+            String customerName) {
+
+        CreditTransactionDTO dto =
+                new CreditTransactionDTO();
+
         dto.setId(entity.getId());
-        dto.setTenantId(entity.getTenantId());
-        dto.setBranchId(entity.getBranchId());
-        dto.setCustomerId(entity.getCustomerId());
-        dto.setTransactionType(entity.getTransactionType().toString());
-        dto.setTransactionDate(entity.getTransactionDate());
-        dto.setAmount(entity.getAmount());
-        dto.setBalanceBefore(entity.getBalanceBefore());
-        dto.setBalanceAfter(entity.getBalanceAfter());
-        if (entity.getPaymentMode() != null) {
-            dto.setPaymentMode(entity.getPaymentMode().toString());
-        }
-        dto.setReferenceNumber(entity.getReferenceNumber());
-        dto.setRemarks(entity.getRemarks());
-        dto.setCreatedBy(entity.getCreatedBy());
-        dto.setCreatedAt(entity.getCreatedAt());
+
+        dto.setTenantId(
+                entity.getTenantId()
+        );
+
+        dto.setBranchId(
+                entity.getBranchId()
+        );
+
+        dto.setCustomerId(
+                entity.getCustomerId()
+        );
+
+        dto.setCustomerName(
+                customerName
+        );
+
+        dto.setTransactionType(
+                entity.getTransactionType()
+        );
+
+        dto.setAmount(
+                entity.getAmount()
+        );
+
+        dto.setBalanceBefore(
+                entity.getBalanceBefore()
+        );
+
+        dto.setBalanceAfter(
+                entity.getBalanceAfter()
+        );
+
+        dto.setTransactionDate(
+                entity.getTransactionDate()
+        );
+
+        dto.setReferenceNo(
+                entity.getReferenceNo()
+        );
+
+        dto.setRemarks(
+                entity.getRemarks()
+        );
+
+        dto.setCreatedAt(
+                entity.getCreatedAt()
+        );
+
         return dto;
+    }
+
+    // =========================================================
+    // NULL SAFE BIG DECIMAL
+    // =========================================================
+
+    private BigDecimal zeroIfNull(
+            BigDecimal value) {
+
+        return value != null
+                ? value
+                : BigDecimal.ZERO;
     }
 }

@@ -2,9 +2,7 @@ package com.pms.controller;
 
 import com.pms.dto.CreditCustomerDTO;
 import com.pms.service.CreditCustomerService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,63 +10,128 @@ import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
-@Tag(name = "Credit Customer", description = "Credit customer management")
 @RequestMapping("/api/credit-customers")
+@CrossOrigin
 public class CreditCustomerController {
 
-    @Autowired
-    private CreditCustomerService creditCustomerService;
+    private final CreditCustomerService service;
 
-    @Operation(summary = "Create new credit customer")
+    public CreditCustomerController(
+            CreditCustomerService service) {
+
+        this.service = service;
+    }
+
+    // =========================================================
+    // CREATE CUSTOMER
+    // =========================================================
+
     @PostMapping
-    public ResponseEntity<CreditCustomerDTO> createCustomer(@RequestBody CreditCustomerDTO customerDTO) {
-        return ResponseEntity.ok(creditCustomerService.createCustomer(customerDTO));
+    public ResponseEntity<CreditCustomerDTO> create(
+            @RequestBody CreditCustomerDTO dto) {
+
+        return ResponseEntity.ok(
+                service.create(dto)
+        );
     }
 
-    @Operation(summary = "Update credit customer")
+    // =========================================================
+    // UPDATE CUSTOMER
+    // =========================================================
+
     @PutMapping("/{id}")
-    public ResponseEntity<CreditCustomerDTO> updateCustomer(
-            @PathVariable Long id, 
-            @RequestBody CreditCustomerDTO customerDTO) {
-        return ResponseEntity.ok(creditCustomerService.updateCustomer(id, customerDTO));
-    }
-
-    @Operation(summary = "Get customer by ID")
-    @GetMapping("/{id}")
-    public ResponseEntity<CreditCustomerDTO> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(creditCustomerService.getById(id));
-    }
-
-    @Operation(summary = "Get customer by code")
-    @GetMapping("/code/{customerCode}")
-    public ResponseEntity<CreditCustomerDTO> getByCustomerCode(@PathVariable String customerCode) {
-        return ResponseEntity.ok(creditCustomerService.getByCustomerCode(customerCode));
-    }
-
-    @Operation(summary = "Get all customers")
-    @GetMapping
-    public ResponseEntity<List<CreditCustomerDTO>> getAll() {
-        return ResponseEntity.ok(creditCustomerService.getAll());
-    }
-
-    @Operation(summary = "Get customers by branch")
-    @GetMapping("/branch/{branchId}")
-    public ResponseEntity<List<CreditCustomerDTO>> getByBranch(@PathVariable Long branchId) {
-        return ResponseEntity.ok(creditCustomerService.getByBranch(branchId));
-    }
-
-    @Operation(summary = "Update outstanding balance")
-    @PostMapping("/{id}/balance")
-    public ResponseEntity<CreditCustomerDTO> updateOutstandingBalance(
+    public ResponseEntity<CreditCustomerDTO> update(
             @PathVariable Long id,
-            @RequestParam BigDecimal amount) {
-        return ResponseEntity.ok(creditCustomerService.updateOutstandingBalance(id, amount));
+            @RequestBody CreditCustomerDTO dto) {
+
+        return ResponseEntity.ok(
+                service.update(id, dto)
+        );
     }
 
-    @Operation(summary = "Delete credit customer")
+    // =========================================================
+    // GET CUSTOMER BY ID
+    // =========================================================
+
+    @GetMapping("/{id}")
+    public ResponseEntity<CreditCustomerDTO> getById(
+            @PathVariable Long id) {
+
+        return service.getById(id)
+                .map(ResponseEntity::ok)
+                .orElse(
+                        ResponseEntity.notFound().build()
+                );
+    }
+
+    // =========================================================
+    // GET CUSTOMERS BY TENANT + BRANCH
+    // =========================================================
+
+    @GetMapping
+    public ResponseEntity<List<CreditCustomerDTO>>
+    getByTenantAndBranch(
+            @RequestParam Long tenantId,
+            @RequestParam Long branchId) {
+
+        return ResponseEntity.ok(
+                service.getByTenantAndBranch(
+                        tenantId,
+                        branchId
+                )
+        );
+    }
+
+    // =========================================================
+    // DELETE CUSTOMER
+    // =========================================================
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCustomer(@PathVariable Long id) {
-        creditCustomerService.deleteCustomer(id);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id) {
+
+        service.delete(id);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // =========================================================
+    // BALANCE
+    // =========================================================
+
+    @GetMapping("/{customerId}/balance")
+    public ResponseEntity<BigDecimal> balance(
+            @RequestParam Long tenantId,
+            @RequestParam Long branchId,
+            @PathVariable Long customerId) {
+
+        return ResponseEntity.ok(
+                service.getOutstandingBalance(
+                        tenantId,
+                        branchId,
+                        customerId
+                )
+        );
+    }
+
+    // =========================================================
+    // CREDIT CHECK
+    // =========================================================
+
+    @GetMapping("/{customerId}/can-credit")
+    public ResponseEntity<Boolean> canCredit(
+            @RequestParam Long tenantId,
+            @RequestParam Long branchId,
+            @PathVariable Long customerId,
+            @RequestParam BigDecimal amount) {
+
+        return ResponseEntity.ok(
+                service.canMakeCreditSale(
+                        tenantId,
+                        branchId,
+                        customerId,
+                        amount
+                )
+        );
     }
 }

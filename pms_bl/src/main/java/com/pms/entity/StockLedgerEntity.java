@@ -36,12 +36,12 @@ public class StockLedgerEntity {
 	private StockTransactionType transactionType;
 
 
-	@Column(name = "inQuantity", nullable = false, precision = 12, scale = 3)
-	private BigDecimal in_quantity; // ALWAYS positive; service will add/subtract
+	@Column(name = "in_quantity", nullable = false, precision = 12, scale = 3)
+	private BigDecimal inQuantity; // ALWAYS positive; service will add/subtract
 
 	
-	@Column(name = "outQuantity", nullable = false, precision = 12, scale = 3)
-	private BigDecimal out_quantity; // ALWAYS positive; service will add/subtract
+	@Column(name = "out_quantity", nullable = false, precision = 12, scale = 3)
+	private BigDecimal outQuantity; // ALWAYS positive; service will add/subtract
 
 	
 	@Column(name = "balance", nullable = false, precision = 12, scale = 3)

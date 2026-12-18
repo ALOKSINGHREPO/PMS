@@ -4,7 +4,6 @@ import {
   TextField,
   Button,
   Grid,
-  Box,
   Select,
   MenuItem,
   InputLabel,
@@ -12,6 +11,7 @@ import {
   Card,
   CardContent,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from 'axios';
 import MuiTypography from '@mui/material/Typography';
 import Breadcrumb from 'component/Breadcrumb';
@@ -103,6 +103,17 @@ export default function CreateTeam() {
           Create Team
         </MuiTypography>
       </Breadcrumb>
+      
+      <Button
+        component={Link}
+        to="/settings/team"
+        variant="outlined"
+        startIcon={<ArrowBackIcon />}
+        sx={{ mb: 2 }}
+      >
+        Back
+      </Button>
+      
       <Card>
         <CardContent>
           <h2>Create Team</h2>

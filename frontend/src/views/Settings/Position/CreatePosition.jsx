@@ -4,7 +4,6 @@ import {
   TextField,
   Button,
   Grid,
-  Box,
   Select,
   MenuItem,
   InputLabel,
@@ -12,6 +11,7 @@ import {
   Card,
   CardContent,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from 'axios';
 import MuiTypography from '@mui/material/Typography';
 import Breadcrumb from 'component/Breadcrumb';
@@ -103,6 +103,17 @@ export default function CreatePosition() {
           Create Position
         </MuiTypography>
       </Breadcrumb>
+      
+      <Button
+        component={Link}
+        to="/settings/position"
+        variant="outlined"
+        startIcon={<ArrowBackIcon />}
+        sx={{ mb: 2 }}
+      >
+        Back
+      </Button>
+      
       <Card>
         <CardContent>
           <h2>Create Position</h2>

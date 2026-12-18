@@ -1,6 +1,7 @@
 package com.pms.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -21,4 +22,10 @@ public interface StaffDetailsRepository extends JpaRepository<StaffDetailsEntity
 
     // Optional: Get active staff by branch
     List<StaffDetailsEntity> findByBranchIdAndIsActiveTrue(Long branchId);
+
+    List<StaffDetailsEntity> findByIdAndTenantIdAndBranchId(
+            Long id,
+            Long tenantId,
+            Long branchId
+    );
 }

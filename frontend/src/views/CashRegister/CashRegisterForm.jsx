@@ -9,16 +9,24 @@ import {
   Grid,
   Typography,
   Divider,
+  Box,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
 import { PMS_BL_URL } from 'Constant';
 import MuiTypography from '@mui/material/Typography';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
+import { useToast } from '../../../contexts/ToastContext.jsx';
 import Breadcrumb from 'component/Breadcrumb';
 
 const CashRegisterForm = () => {
+  const { user, selectedBranch } = useAuth();
+  const { showToast } = useToast();
+  
   const [formData, setFormData] = useState({
-    tenantId: 1,
-    branchId: 1,
-    staffId: 1,
+    tenantId: user?.tenantId || '',
+    branchId: selectedBranch?.id || '',
+    staffId: user?.id || '',
     registerDate: new Date().toISOString().split('T')[0],
     openingBalance: 0,
     cashSales: 0,
@@ -30,14 +38,28 @@ const CashRegisterForm = () => {
     remarks: '',
   });
 
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
   const [calculated, setCalculated] = useState({
     totalSales: 0,
     closingBalance: 0,
   });
 
   useEffect(() => {
-    fetchTodayRegister();
-  }, []);
+    setFormData(prev => ({
+      ...prev,
+      tenantId: user?.tenantId || prev.tenantId,
+      branchId: selectedBranch?.id || prev.branchId,
+      staffId: user?.id || prev.staffId,
+    }));
+  }, [user, selectedBranch]);
+
+  useEffect(() => {
+    if (selectedBranch?.id) {
+      fetchTodayRegister();
+    }
+  }, [selectedBranch]);
 
   useEffect(() => {
     const totalSales = parseFloat(formData.cashSales || 0) + 
@@ -52,7 +74,12 @@ const CashRegisterForm = () => {
   }, [formData]);
 
   const fetchTodayRegister = () => {
-    fetch(`${PMS_BL_URL}/api/cash-register/today?branchId=${formData.branchId}&staffId=${formData.staffId}`)
+    const token = localStorage.getItem('token');
+    fetch(`${PMS_BL_URL}/api/cash-register/today?branchId=${formData.branchId}&staffId=${formData.staffId}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    })
       .then(res => res.json())
       .then(data => {
         if (data) {
@@ -67,43 +94,83 @@ const CashRegisterForm = () => {
     setFormData({ ...formData, [name]: value });
   };
 
-  const handleOpenRegister = () => {
-    fetch(`${PMS_BL_URL}/api/cash-register/open`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
-    })
-      .then(res => res.json())
-      .then(data => {
-        alert("Cash register opened successfully!");
-        setFormData(data);
-      })
-      .catch(err => {
-        console.error("Error opening register:", err);
-        alert("Error opening register");
-      });
-  };
-
-  const handleCloseRegister = () => {
-    if (!formData.id) {
-      alert("Please open register first");
+  const handleOpenRegister = async () => {
+    if (!selectedBranch?.id) {
+      setError('Please select a branch from the dropdown before opening register.');
       return;
     }
 
-    fetch(`${PMS_BL_URL}/api/cash-register/${formData.id}/close`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
-    })
-      .then(res => res.json())
-      .then(data => {
-        alert("Cash register closed successfully!");
-        setFormData(data);
-      })
-      .catch(err => {
-        console.error("Error closing register:", err);
-        alert("Error closing register");
+    setLoading(true);
+    setError(null);
+
+    const token = localStorage.getItem('token');
+    try {
+      const response = await fetch(`${PMS_BL_URL}/api/cash-register/open`, {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          ...formData,
+          tenantId: user?.tenantId,
+          branchId: selectedBranch?.id,
+          staffId: user?.id,
+        }),
       });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to open register: ${errorText}`);
+      }
+
+      const data = await response.json();
+      showToast("Cash register opened successfully!", 'success');
+      setFormData(data);
+    } catch (err) {
+      console.error("Error opening register:", err);
+      setError(err.message);
+      showToast("Error opening register", 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCloseRegister = async () => {
+    if (!formData.id) {
+      setError("Please open register first");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    const token = localStorage.getItem('token');
+    try {
+      const response = await fetch(`${PMS_BL_URL}/api/cash-register/${formData.id}/close`, {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to close register: ${errorText}`);
+      }
+
+      const data = await response.json();
+      showToast("Cash register closed successfully!", 'success');
+      setFormData(data);
+    } catch (err) {
+      console.error("Error closing register:", err);
+      setError(err.message);
+      showToast("Error closing register", 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -120,6 +187,21 @@ const CashRegisterForm = () => {
       <Card>
         <CardHeader title="Daily Cash Register" />
         <CardContent>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
+          <Box sx={{ mb: 3, p: 2, bgcolor: 'background.default', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Selected Branch
+            </Typography>
+            <Typography variant="h6" color={selectedBranch ? 'primary' : 'error'}>
+              {selectedBranch ? selectedBranch.branchName : 'No branch selected - Please select a branch from the dropdown above'}
+            </Typography>
+          </Box>
+
           <Grid container spacing={3}>
             <Grid item xs={12} md={6}>
               <TextField
@@ -254,17 +336,17 @@ const CashRegisterForm = () => {
                 variant="contained" 
                 color="primary" 
                 onClick={handleOpenRegister}
-                disabled={formData.id && formData.status === 'OPEN'}
+                disabled={loading || (formData.id && formData.status === 'OPEN')}
               >
-                Open Register
+                {loading ? <CircularProgress size={24} /> : 'Open Register'}
               </Button>
               <Button 
                 variant="contained" 
                 color="secondary" 
                 onClick={handleCloseRegister}
-                disabled={!formData.id || formData.status === 'CLOSED'}
+                disabled={loading || (!formData.id || formData.status === 'CLOSED')}
               >
-                Close Register
+                {loading ? <CircularProgress size={24} /> : 'Close Register'}
               </Button>
             </Grid>
           </Grid>

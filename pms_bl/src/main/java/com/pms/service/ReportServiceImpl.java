@@ -2,314 +2,1113 @@ package com.pms.service;
 
 import com.pms.dto.DailySalesReportDTO;
 import com.pms.dto.DashboardKPIDTO;
-import com.pms.repository.*;
+import com.pms.entity.CreditCustomerEntity;
+import com.pms.entity.ExpenseEntity;
+import com.pms.entity.FuelSaleEntity;
+import com.pms.entity.FuelTankEntity;
+import com.pms.entity.ProductSaleEntity;
+import com.pms.repository.CashRegisterRepository;
+import com.pms.repository.CreditCustomerRepository;
+import com.pms.repository.ExpenseRepository;
+import com.pms.repository.FuelSaleRepository;
+import com.pms.repository.FuelTankRepository;
+import com.pms.repository.ProductSaleRepository;
+import com.pms.repository.StaffDetailsRepository;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ReportServiceImpl implements ReportService {
 
     @Autowired
     private FuelSaleRepository fuelSaleRepository;
-    
+
     @Autowired
     private ProductSaleRepository productSaleRepository;
-    
+
     @Autowired
     private ExpenseRepository expenseRepository;
-    
+
     @Autowired
     private CashRegisterRepository cashRegisterRepository;
-    
+
     @Autowired
     private CreditCustomerRepository creditCustomerRepository;
-    
+
     @Autowired
     private FuelTankRepository fuelTankRepository;
-    
+
     @Autowired
     private StaffDetailsRepository staffDetailsRepository;
 
+
+    // =========================================================
+    // DAILY SALES REPORT
+    // =========================================================
+
     @Override
-    public DailySalesReportDTO getDailySalesReport(Long branchId, LocalDate date) {
-        DailySalesReportDTO report = new DailySalesReportDTO();
+    public DailySalesReportDTO getDailySalesReport(
+            Long tenantId,
+            Long branchId,
+            LocalDate date) {
+
+        DailySalesReportDTO report =
+                new DailySalesReportDTO();
+
         report.setSaleDate(date);
         report.setBranchId(branchId);
-        
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
-        
-        // Calculate fuel sales
-        BigDecimal fuelAmount = BigDecimal.ZERO;
-        BigDecimal fuelQuantity = BigDecimal.ZERO;
-        
-        // Calculate product sales
-        BigDecimal productAmount = BigDecimal.ZERO;
-        Integer productQuantity = 0;
-        
-        // Get cash register data for payment breakdown
-        BigDecimal cashSales = BigDecimal.ZERO;
-        BigDecimal cardSales = BigDecimal.ZERO;
-        BigDecimal upiSales = BigDecimal.ZERO;
-        BigDecimal creditSales = BigDecimal.ZERO;
-        
-        // Get expenses
-        BigDecimal expenses = BigDecimal.ZERO;
-        
-        report.setTotalFuelQuantity(fuelQuantity);
-        report.setTotalFuelAmount(fuelAmount);
-        report.setTotalProductQuantity(productQuantity);
-        report.setTotalProductAmount(productAmount);
-        report.setCashSales(cashSales);
-        report.setCardSales(cardSales);
-        report.setUpiSales(upiSales);
-        report.setCreditSales(creditSales);
-        
-        BigDecimal totalSales = fuelAmount.add(productAmount);
-        report.setTotalSales(totalSales);
-        report.setTotalExpenses(expenses);
-        report.setNetAmount(totalSales.subtract(expenses));
-        
+
+        LocalDateTime startOfDay =
+                date.atStartOfDay();
+
+        LocalDateTime endOfDay =
+                date.plusDays(1).atStartOfDay();
+
+
+        // =====================================================
+        // FUEL SALES
+        // =====================================================
+
+        BigDecimal fuelAmount =
+                BigDecimal.ZERO;
+
+        BigDecimal fuelQuantity =
+                BigDecimal.ZERO;
+
+        List<FuelSaleEntity> fuelSalesList =
+                fuelSaleRepository
+                        .findByBranchIdAndSaleDateBetween(
+                                branchId,
+                                startOfDay,
+                                endOfDay
+                        );
+
+        for (FuelSaleEntity sale :
+                fuelSalesList) {
+
+            if (sale.getTotalAmount() != null) {
+
+                fuelAmount =
+                        fuelAmount.add(
+                                sale.getTotalAmount()
+                        );
+            }
+
+            if (sale.getQuantity() != null) {
+
+                fuelQuantity =
+                        fuelQuantity.add(
+                                sale.getQuantity()
+                        );
+            }
+        }
+
+
+        // =====================================================
+        // PRODUCT SALES
+        // =====================================================
+
+        BigDecimal productAmount =
+                BigDecimal.ZERO;
+
+        BigDecimal productQuantity =
+                BigDecimal.ZERO;
+
+        List<ProductSaleEntity> productSalesList =
+                productSaleRepository
+                        .findByTenantIdAndBranchIdAndSaleTimeBetween(
+                                tenantId,
+                                branchId,
+                                startOfDay,
+                                endOfDay
+                        );
+
+        for (ProductSaleEntity sale :
+                productSalesList) {
+
+            if (sale.getTotalAmount() != null) {
+
+                productAmount =
+                        productAmount.add(
+                                sale.getTotalAmount()
+                        );
+            }
+
+            if (sale.getQuantity() != null) {
+
+                productQuantity =
+                        productQuantity.add(
+                                sale.getQuantity()
+                        );
+            }
+        }
+
+
+        // =====================================================
+        // PAYMENT BREAKDOWN
+        // =====================================================
+
+        BigDecimal cashSales =
+                BigDecimal.ZERO;
+
+        BigDecimal cardSales =
+                BigDecimal.ZERO;
+
+        BigDecimal upiSales =
+                BigDecimal.ZERO;
+
+        BigDecimal creditSales =
+                BigDecimal.ZERO;
+
+
+        // =====================================================
+        // FUEL PAYMENTS
+        // =====================================================
+
+        for (FuelSaleEntity sale :
+                fuelSalesList) {
+
+            if (sale.getTotalAmount() == null ||
+                    sale.getPaymentMethod() == null) {
+
+                continue;
+            }
+
+            String method =
+                    sale.getPaymentMethod()
+                            .trim()
+                            .toUpperCase();
+
+            switch (method) {
+
+                case "CASH":
+
+                    cashSales =
+                            cashSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CARD":
+
+                    cardSales =
+                            cardSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "UPI":
+
+                    upiSales =
+                            upiSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CREDIT":
+
+                    creditSales =
+                            creditSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                default:
+                    break;
+            }
+        }
+
+
+        // =====================================================
+        // PRODUCT PAYMENTS
+        // =====================================================
+
+        for (ProductSaleEntity sale :
+                productSalesList) {
+
+            if (sale.getTotalAmount() == null ||
+                    sale.getPaymentMode() == null) {
+
+                continue;
+            }
+
+            String mode =
+                    sale.getPaymentMode()
+                            .trim()
+                            .toUpperCase();
+
+            switch (mode) {
+
+                case "CASH":
+
+                    cashSales =
+                            cashSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CARD":
+
+                    cardSales =
+                            cardSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "UPI":
+
+                    upiSales =
+                            upiSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CREDIT":
+
+                    creditSales =
+                            creditSales.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                default:
+                    break;
+            }
+        }
+
+
+        // =====================================================
+        // EXPENSES
+        // =====================================================
+
+        BigDecimal expenses =
+                BigDecimal.ZERO;
+
+        List<ExpenseEntity> expenseList =
+                expenseRepository
+                        .findByBranchIdAndExpenseDateBetween(
+                                branchId,
+                                date,
+                                date
+                        );
+
+        for (ExpenseEntity expense :
+                expenseList) {
+
+            if (expense.getAmount() != null) {
+
+                expenses =
+                        expenses.add(
+                                expense.getAmount()
+                        );
+            }
+        }
+
+
+        // =====================================================
+        // SET REPORT
+        // =====================================================
+
+        report.setTotalFuelQuantity(
+                fuelQuantity
+        );
+
+        report.setTotalFuelAmount(
+                fuelAmount
+        );
+
+        report.setTotalProductQuantity(
+                productQuantity.intValue()
+        );
+
+        report.setTotalProductAmount(
+                productAmount
+        );
+
+        report.setCashSales(
+                cashSales
+        );
+
+        report.setCardSales(
+                cardSales
+        );
+
+        report.setUpiSales(
+                upiSales
+        );
+
+        report.setCreditSales(
+                creditSales
+        );
+
+
+        BigDecimal totalSales =
+                fuelAmount.add(productAmount);
+
+        report.setTotalSales(
+                totalSales
+        );
+
+        report.setTotalExpenses(
+                expenses
+        );
+
+        report.setNetAmount(
+                totalSales.subtract(expenses)
+        );
+
         return report;
     }
 
-    @Override
-    public List<DailySalesReportDTO> getSalesReportByDateRange(Long branchId, LocalDate startDate, LocalDate endDate) {
-        // Implementation for date range reports
-        return null;
-    }
+
+    // =========================================================
+    // SALES RANGE
+    // =========================================================
 
     @Override
-    public DashboardKPIDTO getDashboardKPIs(Long branchId, LocalDate date, String role) {
-        DashboardKPIDTO kpi = new DashboardKPIDTO();
+    public List<DailySalesReportDTO> getSalesReportByDateRange(
+            Long tenantId,
+            Long branchId,
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        return java.util.Collections.emptyList();
+    }
+
+
+    // =========================================================
+    // DASHBOARD KPIs
+    // =========================================================
+
+    @Override
+    public DashboardKPIDTO getDashboardKPIs(
+            Long tenantId,
+            Long branchId,
+            LocalDate date,
+            String role) {
+
+        DashboardKPIDTO kpi =
+                new DashboardKPIDTO();
+
         kpi.setReportDate(date);
         kpi.setBranchId(branchId);
-        
-        // Role-based data access control
-        boolean isAdmin = "ADMIN".equalsIgnoreCase(role);
-        boolean isManager = "MANAGER".equalsIgnoreCase(role);
-        boolean isAttendant = "ATTENDANT".equalsIgnoreCase(role);
-        
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
-        
-        // Calculate fuel sales for today
-        BigDecimal fuelSales = BigDecimal.ZERO;
-        BigDecimal fuelQuantity = BigDecimal.ZERO;
-        List<com.pms.entity.FuelSaleEntity> fuelSalesList = fuelSaleRepository.findByBranchIdAndSaleDateBetween(branchId, startOfDay, endOfDay);
-        for (com.pms.entity.FuelSaleEntity sale : fuelSalesList) {
+
+
+        // =====================================================
+        // ROLE
+        // =====================================================
+
+        boolean isAdmin =
+                "ADMIN".equalsIgnoreCase(role);
+
+        boolean isManager =
+                "MANAGER".equalsIgnoreCase(role);
+
+        boolean isTenantOwner =
+                "TENANT_OWNER".equalsIgnoreCase(role);
+
+        boolean isAttendant =
+                "ATTENDANT".equalsIgnoreCase(role);
+
+        boolean canViewFinancialData =
+                isAdmin ||
+                isManager ||
+                isTenantOwner;
+
+
+        LocalDateTime startOfDay =
+                date.atStartOfDay();
+
+        LocalDateTime endOfDay =
+                date.plusDays(1).atStartOfDay();
+
+
+        // =====================================================
+        // FUEL SALES
+        // =====================================================
+
+        BigDecimal fuelSales =
+                BigDecimal.ZERO;
+
+        BigDecimal fuelQuantity =
+                BigDecimal.ZERO;
+
+        List<FuelSaleEntity> fuelSalesList =
+                fuelSaleRepository
+                        .findByBranchIdAndSaleDateBetween(
+                                branchId,
+                                startOfDay,
+                                endOfDay
+                        );
+
+        for (FuelSaleEntity sale :
+                fuelSalesList) {
+
             if (sale.getTotalAmount() != null) {
-                fuelSales = fuelSales.add(sale.getTotalAmount());
+
+                fuelSales =
+                        fuelSales.add(
+                                sale.getTotalAmount()
+                        );
             }
+
             if (sale.getQuantity() != null) {
-                fuelQuantity = fuelQuantity.add(sale.getQuantity());
+
+                fuelQuantity =
+                        fuelQuantity.add(
+                                sale.getQuantity()
+                        );
             }
         }
-        kpi.setTodayFuelSales(fuelSales);
-        kpi.setTotalFuelDispensed(fuelQuantity);
-        
-        // Calculate product sales for today
-        BigDecimal productSales = BigDecimal.ZERO;
-        List<com.pms.entity.ProductSaleEntity> productSalesList = productSaleRepository.findByTenantIdAndBranchIdAndSaleTimeBetween(1L, branchId, startOfDay, endOfDay);
-        for (com.pms.entity.ProductSaleEntity sale : productSalesList) {
+
+        kpi.setTodayFuelSales(
+                fuelSales
+        );
+
+        kpi.setTotalFuelDispensed(
+                fuelQuantity
+        );
+
+
+        // =====================================================
+        // PRODUCT SALES
+        // =====================================================
+
+        BigDecimal productSales =
+                BigDecimal.ZERO;
+
+        List<ProductSaleEntity> productSalesList =
+                productSaleRepository
+                        .findByTenantIdAndBranchIdAndSaleTimeBetween(
+                                tenantId,
+                                branchId,
+                                startOfDay,
+                                endOfDay
+                        );
+
+        for (ProductSaleEntity sale :
+                productSalesList) {
+
             if (sale.getTotalAmount() != null) {
-                productSales = productSales.add(sale.getTotalAmount());
+
+                productSales =
+                        productSales.add(
+                                sale.getTotalAmount()
+                        );
             }
         }
-        kpi.setTodayProductSales(productSales);
-        
-        // Calculate total sales
-        BigDecimal totalSales = fuelSales.add(productSales);
-        kpi.setTodayTotalSales(totalSales);
-        
-        // Calculate cash sales from fuel sales
-        BigDecimal cashSales = BigDecimal.ZERO;
-        for (com.pms.entity.FuelSaleEntity sale : fuelSalesList) {
-            if ("CASH".equalsIgnoreCase(sale.getPaymentMethod()) && sale.getTotalAmount() != null) {
-                cashSales = cashSales.add(sale.getTotalAmount());
+
+        kpi.setTodayProductSales(
+                productSales
+        );
+
+
+        // =====================================================
+        // TOTAL SALES
+        // =====================================================
+
+        BigDecimal totalSales =
+                fuelSales.add(productSales);
+
+        kpi.setTodayTotalSales(
+                totalSales
+        );
+
+
+        // =====================================================
+        // PAYMENT DISTRIBUTION
+        // =====================================================
+
+        BigDecimal cashPayment =
+                BigDecimal.ZERO;
+
+        BigDecimal cardPayment =
+                BigDecimal.ZERO;
+
+        BigDecimal upiPayment =
+                BigDecimal.ZERO;
+
+        BigDecimal creditPayment =
+                BigDecimal.ZERO;
+
+
+        // =====================================================
+        // FUEL PAYMENTS
+        // =====================================================
+
+        for (FuelSaleEntity sale :
+                fuelSalesList) {
+
+            if (sale.getTotalAmount() == null ||
+                    sale.getPaymentMethod() == null) {
+
+                continue;
+            }
+
+            String method =
+                    sale.getPaymentMethod()
+                            .trim()
+                            .toUpperCase();
+
+            switch (method) {
+
+                case "CASH":
+
+                    cashPayment =
+                            cashPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CARD":
+
+                    cardPayment =
+                            cardPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "UPI":
+
+                    upiPayment =
+                            upiPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CREDIT":
+
+                    creditPayment =
+                            creditPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                default:
+                    break;
             }
         }
-        for (com.pms.entity.ProductSaleEntity sale : productSalesList) {
-            if ("CASH".equalsIgnoreCase(sale.getPaymentMode()) && sale.getTotalAmount() != null) {
-                cashSales = cashSales.add(sale.getTotalAmount());
+
+
+        // =====================================================
+        // PRODUCT PAYMENTS
+        // =====================================================
+
+        for (ProductSaleEntity sale :
+                productSalesList) {
+
+            if (sale.getTotalAmount() == null ||
+                    sale.getPaymentMode() == null) {
+
+                continue;
+            }
+
+            String mode =
+                    sale.getPaymentMode()
+                            .trim()
+                            .toUpperCase();
+
+            switch (mode) {
+
+                case "CASH":
+
+                    cashPayment =
+                            cashPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CARD":
+
+                    cardPayment =
+                            cardPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "UPI":
+
+                    upiPayment =
+                            upiPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                case "CREDIT":
+
+                    creditPayment =
+                            creditPayment.add(
+                                    sale.getTotalAmount()
+                            );
+
+                    break;
+
+                default:
+                    break;
             }
         }
-        kpi.setTodayCashSales(cashSales);
-        
-        // Get fuel tank status
-        List<com.pms.entity.FuelTankEntity> tanks = fuelTankRepository.findByBranchIdAndTenantId(branchId, 1L);
+
+
+        kpi.setTodayCashSales(
+                cashPayment
+        );
+
+
+        Map<String, BigDecimal>
+                paymentDistribution =
+                new HashMap<>();
+
+        paymentDistribution.put(
+                "Cash",
+                cashPayment
+        );
+
+        paymentDistribution.put(
+                "Card",
+                cardPayment
+        );
+
+        paymentDistribution.put(
+                "UPI",
+                upiPayment
+        );
+
+        paymentDistribution.put(
+                "Credit",
+                creditPayment
+        );
+
+        kpi.setPaymentMethodDistribution(
+                paymentDistribution
+        );
+
+
+        // =====================================================
+        // SALES BREAKDOWN
+        // =====================================================
+
+        Map<String, BigDecimal>
+                salesBreakdown =
+                new HashMap<>();
+
+        salesBreakdown.put(
+                "Fuel Sales",
+                fuelSales
+        );
+
+        salesBreakdown.put(
+                "Product Sales",
+                productSales
+        );
+
+        kpi.setSalesBreakdown(
+                salesBreakdown
+        );
+
+
+        // =====================================================
+        // TANK STATUS
+        // =====================================================
+
+        List<FuelTankEntity> tanks =
+                fuelTankRepository
+                        .findByBranchIdAndTenantId(
+                                branchId,
+                                tenantId
+                        );
+
         int activeTanks = 0;
+
         int lowStockTanks = 0;
-        for (com.pms.entity.FuelTankEntity tank : tanks) {
-            if (tank.getIsActive() != null && tank.getIsActive()) {
+
+        for (FuelTankEntity tank :
+                tanks) {
+
+            if (Boolean.TRUE.equals(
+                    tank.getIsActive())) {
+
                 activeTanks++;
-                // Consider low stock if current level is less than 20% of capacity
-                if (tank.getCapacity() != null && tank.getCurrentLevel() != null) {
-                    double capacity = tank.getCapacity();
-                    double currentLevel = tank.getCurrentLevel().doubleValue();
-                    if (currentLevel < (capacity * 0.2)) {
+
+                if (tank.getCapacity() != null &&
+                        tank.getCurrentLevel() != null) {
+
+                    double capacity =
+                            tank.getCapacity();
+
+                    double currentLevel =
+                            tank.getCurrentLevel()
+                                    .doubleValue();
+
+                    if (capacity > 0 &&
+                            currentLevel <
+                                    capacity * 0.20) {
+
                         lowStockTanks++;
                     }
                 }
             }
         }
-        kpi.setActiveTanks(activeTanks);
-        kpi.setLowStockTanks(lowStockTanks);
-        
-        // Get credit customer stats (ADMIN and MANAGER only)
-        if (isAdmin || isManager) {
-            List<com.pms.entity.CreditCustomerEntity> creditCustomers = creditCustomerRepository.findByBranchId(branchId);
+
+        kpi.setActiveTanks(
+                activeTanks
+        );
+
+        kpi.setLowStockTanks(
+                lowStockTanks
+        );
+
+
+        // =====================================================
+        // CREDIT CUSTOMERS
+        // =====================================================
+
+        if (canViewFinancialData) {
+
+            /*
+             * IMPORTANT:
+             *
+             * CreditCustomerRepository does NOT have
+             * findByBranchId().
+             *
+             * The PMS is tenant + branch based, so use:
+             *
+             * findByTenantIdAndBranchId()
+             */
+
+            List<CreditCustomerEntity>
+                    creditCustomers =
+                    creditCustomerRepository
+                            .findByTenantIdAndBranchId(
+                                    tenantId,
+                                    branchId
+                            );
+
+
             int totalCreditCustomers = 0;
-            BigDecimal totalOutstanding = BigDecimal.ZERO;
-            for (com.pms.entity.CreditCustomerEntity customer : creditCustomers) {
-                if (com.pms.entity.CreditCustomerEntity.CustomerStatus.ACTIVE.equals(customer.getStatus())) {
-                    totalCreditCustomers++;
-                    if (customer.getOutstandingBalance() != null) {
-                        totalOutstanding = totalOutstanding.add(customer.getOutstandingBalance());
-                    }
+
+            BigDecimal totalOutstanding =
+                    BigDecimal.ZERO;
+
+            int pendingPayments = 0;
+
+
+            for (CreditCustomerEntity customer :
+                    creditCustomers) {
+
+                /*
+                 * CreditCustomerEntity uses:
+                 *
+                 * private String status;
+                 *
+                 * It does NOT have CustomerStatus enum.
+                 */
+
+                if (!"ACTIVE".equalsIgnoreCase(
+                        customer.getStatus())) {
+
+                    continue;
+                }
+
+
+                totalCreditCustomers++;
+
+
+                /*
+                 * CreditCustomerEntity uses
+                 * currentBalance as the outstanding
+                 * customer balance.
+                 */
+
+                BigDecimal outstanding =
+                        customer.getCurrentBalance();
+
+                if (outstanding == null) {
+
+                    outstanding =
+                            BigDecimal.ZERO;
+                }
+
+
+                totalOutstanding =
+                        totalOutstanding.add(
+                                outstanding
+                        );
+
+
+                if (outstanding.compareTo(
+                        BigDecimal.ZERO) > 0) {
+
+                    pendingPayments++;
                 }
             }
-            kpi.setTotalCreditCustomers(totalCreditCustomers);
-            kpi.setTotalOutstanding(totalOutstanding);
-            kpi.setPendingPayments(totalCreditCustomers);
+
+
+            kpi.setTotalCreditCustomers(
+                    totalCreditCustomers
+            );
+
+            kpi.setTotalOutstanding(
+                    totalOutstanding
+            );
+
+            kpi.setPendingPayments(
+                    pendingPayments
+            );
+
         } else {
-            kpi.setTotalCreditCustomers(0);
-            kpi.setTotalOutstanding(BigDecimal.ZERO);
-            kpi.setPendingPayments(0);
+
+            kpi.setTotalCreditCustomers(
+                    0
+            );
+
+            kpi.setTotalOutstanding(
+                    BigDecimal.ZERO
+            );
+
+            kpi.setPendingPayments(
+                    0
+            );
         }
-        
-        // Get staff stats
-        List<com.pms.entity.StaffDetailsEntity> activeStaffList = staffDetailsRepository.findByBranchIdAndIsActiveTrue(branchId);
-        kpi.setActiveStaff(activeStaffList.size());
-        kpi.setOnDutyStaff(activeStaffList.size()); // Assuming all active staff are on duty
-        
-        // Get expense stats for today (ADMIN and MANAGER only)
-        BigDecimal todayExpenses = BigDecimal.ZERO;
-        List<com.pms.entity.ExpenseEntity> todayExpensesList = expenseRepository.findByBranchIdAndExpenseDateBetween(branchId, date, date);
+
+
+        // =====================================================
+        // STAFF
+        // =====================================================
+
+        List<com.pms.entity.StaffDetailsEntity>
+                activeStaffList =
+                staffDetailsRepository
+                        .findByBranchIdAndIsActiveTrue(
+                                branchId
+                        );
+
+        kpi.setActiveStaff(
+                activeStaffList.size()
+        );
+
+        /*
+         * Temporary value.
+         *
+         * Later connect this with shift/attendance.
+         */
+
+        kpi.setOnDutyStaff(
+                activeStaffList.size()
+        );
+
+
+        // =====================================================
+        // EXPENSES
+        // =====================================================
+
+        BigDecimal todayExpenses =
+                BigDecimal.ZERO;
+
         int pendingExpenseApprovals = 0;
-        for (com.pms.entity.ExpenseEntity expense : todayExpensesList) {
+
+        List<ExpenseEntity>
+                todayExpensesList =
+                expenseRepository
+                        .findByBranchIdAndExpenseDateBetween(
+                                branchId,
+                                date,
+                                date
+                        );
+
+
+        for (ExpenseEntity expense :
+                todayExpensesList) {
+
             if (expense.getAmount() != null) {
-                todayExpenses = todayExpenses.add(expense.getAmount());
+
+                todayExpenses =
+                        todayExpenses.add(
+                                expense.getAmount()
+                        );
             }
-            if (isAdmin || isManager) {
-                if (com.pms.entity.ExpenseEntity.ExpenseStatus.PENDING.equals(expense.getStatus())) {
-                    pendingExpenseApprovals++;
+
+
+            if (canViewFinancialData &&
+                    ExpenseEntity.ExpenseStatus.PENDING
+                            .equals(expense.getStatus())) {
+
+                pendingExpenseApprovals++;
+            }
+        }
+
+
+        kpi.setTodayExpenses(
+                todayExpenses
+        );
+
+        kpi.setPendingExpenseApprovals(
+                canViewFinancialData
+                        ? pendingExpenseApprovals
+                        : 0
+        );
+
+
+        // =====================================================
+        // CASH REGISTER
+        // =====================================================
+
+        BigDecimal cashInHand =
+                BigDecimal.ZERO;
+
+        String registerStatus =
+                "CLOSED";
+
+
+        if (canViewFinancialData) {
+
+            List<com.pms.entity.CashRegisterEntity>
+                    cashRegisters =
+                    cashRegisterRepository
+                            .findByBranchId(
+                                    branchId
+                            );
+
+
+            for (com.pms.entity.CashRegisterEntity register :
+                    cashRegisters) {
+
+                if (!date.equals(
+                        register.getRegisterDate())) {
+
+                    continue;
+                }
+
+
+                if (register.getCashSales() != null) {
+
+                    cashInHand =
+                            cashInHand.add(
+                                    register.getCashSales()
+                            );
+                }
+
+
+                if (register.getOpeningBalance() != null) {
+
+                    cashInHand =
+                            cashInHand.add(
+                                    register.getOpeningBalance()
+                            );
+                }
+
+
+                if (com.pms.entity.CashRegisterEntity.RegisterStatus.OPEN
+                        .equals(register.getStatus())) {
+
+                    registerStatus =
+                            "OPEN";
                 }
             }
         }
-        kpi.setTodayExpenses(todayExpenses);
-        kpi.setPendingExpenseApprovals(isAdmin || isManager ? pendingExpenseApprovals : 0);
-        
-        // Get cash register status (ADMIN and MANAGER only)
-        BigDecimal cashInHand = BigDecimal.ZERO;
-        String registerStatus = "CLOSED";
-        if (isAdmin || isManager) {
-            List<com.pms.entity.CashRegisterEntity> cashRegisters = cashRegisterRepository.findByBranchId(branchId);
-            for (com.pms.entity.CashRegisterEntity register : cashRegisters) {
-                if (date.equals(register.getRegisterDate())) {
-                    if (register.getCashSales() != null) {
-                        cashInHand = cashInHand.add(register.getCashSales());
-                    }
-                    if (register.getOpeningBalance() != null) {
-                        cashInHand = cashInHand.add(register.getOpeningBalance());
-                    }
-                    if (com.pms.entity.CashRegisterEntity.RegisterStatus.OPEN.equals(register.getStatus())) {
-                        registerStatus = "OPEN";
-                    }
-                }
+
+
+        kpi.setCashInHand(
+                cashInHand
+        );
+
+        kpi.setRegisterStatus(
+                registerStatus
+        );
+
+
+        // =====================================================
+        // EXPENSE CATEGORIES
+        // =====================================================
+
+        Map<String, BigDecimal>
+                expenseCategories =
+                new HashMap<>();
+
+
+        for (ExpenseEntity expense :
+                todayExpensesList) {
+
+            if (expense.getAmount() == null ||
+                    expense.getExpenseCategory() == null) {
+
+                continue;
             }
+
+
+            String category =
+                    expense.getExpenseCategory()
+                            .name();
+
+
+            expenseCategories.put(
+                    category,
+                    expenseCategories.getOrDefault(
+                            category,
+                            BigDecimal.ZERO
+                    ).add(
+                            expense.getAmount()
+                    )
+            );
         }
-        kpi.setCashInHand(cashInHand);
-        kpi.setRegisterStatus(registerStatus);
-        
-        // Calculate sales breakdown for pie chart
-        java.util.Map<String, BigDecimal> salesBreakdown = new java.util.HashMap<>();
-        salesBreakdown.put("Fuel Sales", fuelSales);
-        salesBreakdown.put("Product Sales", productSales);
-        kpi.setSalesBreakdown(salesBreakdown);
-        
-        // Calculate payment method distribution for bar chart
-        java.util.Map<String, BigDecimal> paymentMethodDistribution = new java.util.HashMap<>();
-        BigDecimal cashPayment = BigDecimal.ZERO;
-        BigDecimal cardPayment = BigDecimal.ZERO;
-        BigDecimal upiPayment = BigDecimal.ZERO;
-        BigDecimal creditPayment = BigDecimal.ZERO;
-        
-        for (com.pms.entity.FuelSaleEntity sale : fuelSalesList) {
-            if (sale.getTotalAmount() != null) {
-                String method = sale.getPaymentMethod();
-                if (method != null) {
-                    switch (method.toUpperCase()) {
-                        case "CASH":
-                            cashPayment = cashPayment.add(sale.getTotalAmount());
-                            break;
-                        case "CARD":
-                            cardPayment = cardPayment.add(sale.getTotalAmount());
-                            break;
-                        case "UPI":
-                            upiPayment = upiPayment.add(sale.getTotalAmount());
-                            break;
-                        case "CREDIT":
-                            creditPayment = creditPayment.add(sale.getTotalAmount());
-                            break;
-                    }
-                }
-            }
-        }
-        for (com.pms.entity.ProductSaleEntity sale : productSalesList) {
-            if (sale.getTotalAmount() != null) {
-                String mode = sale.getPaymentMode();
-                if (mode != null) {
-                    switch (mode.toUpperCase()) {
-                        case "CASH":
-                            cashPayment = cashPayment.add(sale.getTotalAmount());
-                            break;
-                        case "CARD":
-                            cardPayment = cardPayment.add(sale.getTotalAmount());
-                            break;
-                        case "UPI":
-                            upiPayment = upiPayment.add(sale.getTotalAmount());
-                            break;
-                        case "CREDIT":
-                            creditPayment = creditPayment.add(sale.getTotalAmount());
-                            break;
-                    }
-                }
-            }
-        }
-        paymentMethodDistribution.put("Cash", cashPayment);
-        paymentMethodDistribution.put("Card", cardPayment);
-        paymentMethodDistribution.put("UPI", upiPayment);
-        paymentMethodDistribution.put("Credit", creditPayment);
-        kpi.setPaymentMethodDistribution(paymentMethodDistribution);
-        
-        // Calculate expense categories for pie chart
-        java.util.Map<String, BigDecimal> expenseCategories = new java.util.HashMap<>();
-        for (com.pms.entity.ExpenseEntity expense : todayExpensesList) {
-            if (expense.getAmount() != null && expense.getExpenseCategory() != null) {
-                String category = expense.getExpenseCategory().name();
-                expenseCategories.put(category, expenseCategories.getOrDefault(category, BigDecimal.ZERO).add(expense.getAmount()));
-            }
-        }
-        kpi.setExpenseCategories(expenseCategories);
-        
+
+
+        kpi.setExpenseCategories(
+                expenseCategories
+        );
+
+
         return kpi;
     }
 
-    @Override
-    public List<Object[]> getFuelConsumptionTrend(Long branchId, int days) {
-        // Implementation for fuel consumption trend
-        return null;
-    }
+
+    // =========================================================
+    // FUEL CONSUMPTION TREND
+    // =========================================================
 
     @Override
-    public List<Object[]> getStaffPerformance(Long branchId, LocalDate startDate, LocalDate endDate) {
-        // Implementation for staff performance
-        return null;
+    public List<Object[]> getFuelConsumptionTrend(
+            Long tenantId,
+            Long branchId,
+            int days) {
+
+        return java.util.Collections.emptyList();
+    }
+
+
+    // =========================================================
+    // STAFF PERFORMANCE
+    // =========================================================
+
+    @Override
+    public List<Object[]> getStaffPerformance(
+            Long tenantId,
+            Long branchId,
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        return java.util.Collections.emptyList();
     }
 }

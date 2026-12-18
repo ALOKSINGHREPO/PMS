@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import {Link, useNavigate } from "react-router-dom";
 import {
-  Box,
   Button,
   Card,
   CardHeader,
@@ -17,6 +16,7 @@ import {
   FormControl,
   Stack,
 } from "@mui/material";
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { PMS_BL_URL } from 'Constant';
 import Breadcrumb from 'component/Breadcrumb';
 import MuiTypography from '@mui/material/Typography';
@@ -134,6 +134,17 @@ const CreateBranchForm = () => {
                 Branch 
               </MuiTypography>
           </Breadcrumb>
+          
+          <Button
+            component={Link}
+            to="/branches"
+            variant="outlined"
+            startIcon={<ArrowBackIcon />}
+            sx={{ mb: 2 }}
+          >
+            Back
+          </Button>
+          
         <Card>
           <CardHeader title="Create new Branch" />
           <CardContent>

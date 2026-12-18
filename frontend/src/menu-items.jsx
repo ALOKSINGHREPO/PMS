@@ -186,6 +186,13 @@ export default {
           url: '/fuel/dispenser'
         },
         {
+          id: 'dispenser-tank-mapping',
+          title: 'Dispenser Tank Mapping',
+          type: 'item',
+          icon: icons['LocalGasStationOutlinedIcon'],
+          url: '/fuel/dispenser-tank-mapping'
+        },
+        {
           id: 'fuel-prices',
           title: 'Fuel Prices',
           type: 'item',

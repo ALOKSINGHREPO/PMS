@@ -1,5 +1,7 @@
 package com.pms.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
@@ -15,59 +17,251 @@ import com.itextpdf.layout.Document;
 import com.itextpdf.layout.element.Paragraph;
 import com.pms.MapStructMapper.ProductSaleMapper;
 import com.pms.dto.ProductSaleDTO;
+import com.pms.entity.ProductMasterEntity;
 import com.pms.entity.ProductSaleEntity;
+import com.pms.repository.ProductMasterRepository;
 import com.pms.repository.ProductSaleRepository;
+import com.pms.utility.ProductStatus;
 
 
 @Service
-@Transactional
 public class ProductSaleServiceImpl implements ProductSaleService {
 
 	@Autowired
     private  ProductSaleRepository saleRepository;
+
+    @Autowired
+    private ProductMasterRepository productRepository;
 
 	@Autowired
 	private StockLedgerServiceImpl stockService;
 	
 	@Autowired
 	private ProductSaleMapper productSaleMapper;
-	
-	 private static final String RECEIPT_DIR = "receipts/";
+
+    private static final String RECEIPT_DIR = "receipts/";
 	 
 
+   @Transactional
     public ProductSaleDTO recordSale(ProductSaleDTO sale) {
-       
-    	ProductSaleDTO  saleDTO = new ProductSaleDTO();
-        try {
-        	
-        	 // Step 1: Reduce stock
-            stockService.reduceStock(
-                    sale.getProductId(),
-                    sale.getQuantity(),
-                    sale.getTenantId(),
-                    sale.getBranchId()
+
+        // =========================================================
+        // 1. Validate required fields
+        // =========================================================
+
+        if (sale == null) {
+            throw new IllegalArgumentException("Sale data is required");
+        }
+
+        if (sale.getTenantId() == null) {
+            throw new IllegalArgumentException("Tenant ID is required");
+        }
+
+        if (sale.getBranchId() == null) {
+            throw new IllegalArgumentException("Branch ID is required");
+        }
+
+        if (sale.getProductId() == null) {
+            throw new IllegalArgumentException("Product ID is required");
+        }
+
+        if (sale.getQuantity() == null
+                || sale.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Quantity must be greater than zero"
             );
+        }
 
-            // Step 2: Calculate total amount
-            sale.setTotalAmount(sale.getQuantity().multiply(sale.getUnitPrice()));
+        // =========================================================
+        // 2. Find product
+        // =========================================================
 
-            // Generate receipt PDF
-            // String receiptPath = generateReceipt(sale);
-            
-            
-            // Generate PDF receipt
-            byte[] pdf = generatePdf(sale);
-            sale.setReceiptPdf(pdf);
-            
-            // Update sale with receipt path
-            //sale.setReceiptPath(receiptPath);
-            
-            // Step 3: Save the sale record
-            return  saleDTO = productSaleMapper.toDto(saleRepository.save(productSaleMapper.toEntity(sale)));
+        ProductMasterEntity product = productRepository.findByTenantIdAndBranchIdAndProductId(sale.getTenantId(),sale.getBranchId(),sale.getProductId());
+
+        if (product == null) {
+            throw new IllegalArgumentException("Product not found");
+        }
+
+        // =========================================================
+        // 3. Validate product status
+        // =========================================================
+
+        if (product.getStatus() == null
+                || product.getStatus() != ProductStatus.ACTIVE) {
+
+            throw new IllegalArgumentException(
+                    "Product is not active"
+            );
+        }
+
+        // =========================================================
+        // 4. Validate current stock
+        // =========================================================
+
+        BigDecimal currentStock = product.getCurrentStock();
+
+        if (currentStock == null) {
+            currentStock = BigDecimal.ZERO;
+        }
+
+        if (currentStock.compareTo(sale.getQuantity()) < 0) {
+
+            throw new IllegalArgumentException(
+                    "Insufficient stock for product: "
+                            + product.getProductId()
+            );
+        }
+
+        // =========================================================
+        // 5. Get price and tax from Product Master
+        //    Do NOT trust price/tax coming from frontend
+        // =========================================================
+
+        BigDecimal unitPrice = product.getUnitPrice();
+
+        if (unitPrice == null) {
+            throw new IllegalArgumentException(
+                    "Unit price is not configured for product: "
+                            + product.getProductName()
+            );
+        }
+
+        BigDecimal taxRate = product.getTaxRate();
+
+        if (taxRate == null) {
+            taxRate = BigDecimal.ZERO;
+        }
+
+        // =========================================================
+        // 6. Discount
+        // =========================================================
+
+        BigDecimal discount = sale.getDiscount();
+
+        if (discount == null) {
+            discount = BigDecimal.ZERO;
+        }
+
+        if (discount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException(
+                    "Discount cannot be negative"
+            );
+        }
+
+        // =========================================================
+        // 7. Calculate subtotal
+        // =========================================================
+
+        BigDecimal subtotal =
+                sale.getQuantity().multiply(unitPrice);
+
+        // =========================================================
+        // 8. Validate discount
+        // =========================================================
+
+        if (discount.compareTo(subtotal) > 0) {
+            throw new IllegalArgumentException(
+                    "Discount cannot be greater than subtotal"
+            );
+        }
+
+        // =========================================================
+        // 9. Calculate taxable amount
+        // =========================================================
+
+        BigDecimal taxableAmount =
+                subtotal.subtract(discount);
+
+        // =========================================================
+        // 10. Calculate tax
+        // =========================================================
+
+        BigDecimal taxAmount =
+                taxableAmount
+                        .multiply(taxRate)
+                        .divide(
+                                new BigDecimal("100"),
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        // =========================================================
+        // 11. Calculate final total
+        // =========================================================
+
+        BigDecimal totalAmount =
+                taxableAmount.add(taxAmount);
+
+        // =========================================================
+        // 12. Set server-controlled values
+        // =========================================================
+
+        sale.setUnitPrice(unitPrice);
+        sale.setTaxRate(taxRate);
+        sale.setDiscount(discount);
+        sale.setSubTotal(subtotal);
+        sale.setTaxAmount(taxAmount);
+        sale.setTotalAmount(totalAmount);
+
+        if (sale.getSaleTime() == null) {
+            sale.setSaleTime(LocalDateTime.now());
+        }
+
+        // Product UOM is normally better to get from ProductMaster
+        // if your ProductSaleDTO has unitOfMeasure.
+        // sale.setUnitOfMeasure(product.getUnitOfMeasure());
+
+        // =========================================================
+        // 13. Save Sale
+        // =========================================================
+
+        ProductSaleEntity saleEntity =
+                productSaleMapper.toEntity(sale);
+
+        saleEntity = saleRepository.save(saleEntity);
+
+        // =========================================================
+        // 14. Reduce Stock
+        // =========================================================
+
+        stockService.reduceStock(
+                sale.getProductId(),
+                sale.getQuantity(),
+                sale.getTenantId(),
+                sale.getBranchId()
+        );
+
+        // =========================================================
+        // 15. Generate Receipt
+        // =========================================================
+
+        try {
+
+            ProductSaleDTO savedSale =
+                    productSaleMapper.toDto(saleEntity);
+
+            byte[] pdf = generatePdf(savedSale);
+
+            saleEntity.setReceiptPdf(pdf);
+
+            saleEntity = saleRepository.save(saleEntity);
 
         } catch (Exception e) {
-            return saleDTO;
+
+            // Receipt failure should not cancel the sale
+            System.err.println(
+                    "Failed to generate receipt PDF: "
+                            + e.getMessage()
+            );
+
+            saleEntity.setReceiptPdf(null);
         }
+
+        // =========================================================
+        // 16. Return saved sale
+        // =========================================================
+
+        return productSaleMapper.toDto(saleEntity);
     }
 
     public List<ProductSaleDTO> getSalesByBranch(Long tenantId, Long branchId) {

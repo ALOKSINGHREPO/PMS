@@ -34,8 +34,6 @@ public class ProductMasterDTO {
 
 	private BigDecimal reorderLevel;
 
-	private Long tankId; // Nullable for non-fuel items
-
 	private ProductStatus status; // ACTIVE, INACTIVE
 
 }

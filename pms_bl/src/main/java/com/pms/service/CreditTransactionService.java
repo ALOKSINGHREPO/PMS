@@ -1,24 +1,45 @@
 package com.pms.service;
 
 import com.pms.dto.CreditTransactionDTO;
-import java.time.LocalDateTime;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface CreditTransactionService {
-    
-    CreditTransactionDTO recordSale(CreditTransactionDTO transactionDTO);
-    
-    CreditTransactionDTO recordPayment(CreditTransactionDTO transactionDTO);
-    
-    CreditTransactionDTO recordAdjustment(CreditTransactionDTO transactionDTO);
-    
-    CreditTransactionDTO getById(Long id);
-    
-    List<CreditTransactionDTO> getByCustomer(Long customerId);
-    
-    List<CreditTransactionDTO> getByDateRange(Long customerId, LocalDateTime startDate, LocalDateTime endDate);
-    
-    List<CreditTransactionDTO> getAll();
-    
-    void deleteTransaction(Long id);
+
+    // =========================================================
+    // CREDIT SALE
+    // =========================================================
+
+    CreditTransactionDTO createCreditSale(
+            Long tenantId,
+            Long branchId,
+            Long customerId,
+            BigDecimal amount,
+            String referenceNo,
+            String remarks
+    );
+
+    // =========================================================
+    // PAYMENT
+    // =========================================================
+
+    CreditTransactionDTO createPayment(
+            Long tenantId,
+            Long branchId,
+            Long customerId,
+            BigDecimal amount,
+            String referenceNo,
+            String remarks
+    );
+
+    // =========================================================
+    // CUSTOMER HISTORY
+    // =========================================================
+
+    List<CreditTransactionDTO> getCustomerHistory(
+            Long customerId,
+            Long tenantId,
+            Long branchId
+    );
 }

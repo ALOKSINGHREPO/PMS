@@ -21,6 +21,7 @@ import {
   Paper,
   Typography,
 } from "@mui/material";
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 const TenantForm = () => {
   
@@ -121,6 +122,16 @@ const TenantForm = () => {
                Add New Company
             </MuiTypography>
         </Breadcrumb>
+        
+        <Button
+          component={Link}
+          to="/company/company-details"
+          variant="outlined"
+          startIcon={<ArrowBackIcon />}
+          sx={{ mb: 2 }}
+        >
+          Back
+        </Button>
             
         <Paper sx={{ p: 3, mt: 2 }}>
         <Typography variant="h6" gutterBottom>

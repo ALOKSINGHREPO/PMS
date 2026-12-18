@@ -1,11 +1,10 @@
 package com.pms.service;
 
+import java.math.BigDecimal;
 import java.util.List;
-
-import org.springframework.stereotype.Service;
+import java.util.Optional;
 
 import com.pms.dto.StockLedgerDTO;
-
 
 public interface StockLedgerService {
 
@@ -13,16 +12,30 @@ public interface StockLedgerService {
 
     List<StockLedgerDTO> getByTenantId(Long tenantId);
 
-    java.util.Optional<StockLedgerDTO> getById(Long id);
+    Optional<StockLedgerDTO> getById(Long id);
 
-    StockLedgerDTO save(StockLedgerDTO ledger);
+    StockLedgerDTO createStock(StockLedgerDTO ledger);
 
-    StockLedgerDTO update(Long id, StockLedgerDTO ledger);
+    StockLedgerDTO updateStock(Long ledgerId, StockLedgerDTO ledger);
 
-    void delete(Long id);
+    void delete(Long ledgerId);
 
-    // Extra: Get current stock balance for a product
     Double getCurrentStock(Long productId);
-    
+
+    List<StockLedgerDTO> getStockSummary(Long tenantId, Long branchId);
+
     List<StockLedgerDTO> findByProductId(Long productId);
+
+    List<StockLedgerDTO> getStockByTenantAndBranch(Long tenantId, Long branchId);
+
+    StockLedgerDTO getStockByProduct(
+            Long productId,
+            Long tenantId,
+            Long branchId);
+
+    void reduceStock(
+            Long productId,
+            BigDecimal quantity,
+            Long tenantId,
+            Long branchId);
 }

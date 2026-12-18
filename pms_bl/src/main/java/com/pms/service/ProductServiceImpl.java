@@ -37,6 +37,8 @@ public class ProductServiceImpl implements ProductService {
         existing.setUnitPrice(product.getUnitPrice());
         existing.setTaxRate(product.getTaxRate());
         existing.setReorderLevel(product.getReorderLevel());
+        existing.setCurrentStock(product.getCurrentStock());
+        existing.setOpeningStock(product.getOpeningStock());
         
 
         return productMapper.toDto(productRepository.save(existing));

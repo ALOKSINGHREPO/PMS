@@ -34,6 +34,10 @@ public class FuelSaleEntity {
 	private FuelDispenserEntity dispenser;
 
 	@ManyToOne
+	@JoinColumn(name = "nozzle_id")
+	private NozzleEntity nozzle;
+
+	@ManyToOne
 	@JoinColumn(name = "staff_id", nullable = false)
 	private StaffDetailsEntity staff;
 
@@ -91,6 +95,14 @@ public class FuelSaleEntity {
 
 	public void setBranch(BranchDetailsEntity branch) {
 		this.branch = branch;
+	}
+
+	public NozzleEntity getNozzle() {
+		return nozzle;
+	}
+
+	public void setNozzle(NozzleEntity nozzle) {
+		this.nozzle = nozzle;
 	}
 
 	public FuelDispenserEntity getDispenser() {

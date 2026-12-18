@@ -33,6 +33,7 @@ public class FuelDispenserServiceImpl implements FuelDispenserService {
     public FuelDispenserEntity updateDispenser(Long id, FuelDispenserEntity d) {
     	FuelDispenserEntity existing = getDispenserById(id);
         existing.setName(d.getName());
+        existing.setDispenserCode(d.getDispenserCode());
         existing.setLocation(d.getLocation());
         existing.setStatus(d.getStatus());
         return dispenserRepository.save(existing);

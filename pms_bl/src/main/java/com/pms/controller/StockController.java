@@ -24,55 +24,6 @@ public class StockController {
 	@Autowired
 	private AuthService authService;
 
-
-	/*
-	 * // -------------------- Add or updae the stock --------------------
-	 * 
-	 * @Operation(summary = "Add or updae the stock", tags = "Stock Management")
-	 * 
-	 * @PostMapping public StockLedgerDTO addOrUpdateStock(@RequestBody
-	 * StockLedgerDTO stock) { return stockService.addOrUpdateStock(stock); }
-	 * 
-	 * // -------------------- Get stock by tenant & branch --------------------
-	 * 
-	 * @Operation(summary = "Get stock by tenant & branch", tags =
-	 * "Stock Management")
-	 * 
-	 * @GetMapping("/{tenantId}/{branchId}") public List<StockLedgerDTO>
-	 * getStockByTenantAndBranch(@PathVariable Long tenantId, @PathVariable Long
-	 * branchId) { return stockService.getStockByTenantAndBranch(tenantId,
-	 * branchId); }
-	 * 
-	 * // -------------------- Get stock by tenant & branch --------------------
-	 * 
-	 * @Operation(summary = "Get stock by tenant , branch & product", tags =
-	 * "Stock Management")
-	 * 
-	 * @GetMapping("/{tenantId}/{branchId}/{productId}") public StockLedgerDTO
-	 * getStockByProduct(@PathVariable Long tenantId, @PathVariable Long branchId,
-	 * 
-	 * @PathVariable Long productId) { return
-	 * stockService.getStockByProduct(productId, tenantId, branchId); }
-	 * 
-	 * // -------------------- Get stock by tenant , branch , product and quantity
-	 * --------------------
-	 * 
-	 * @Operation(summary = "Reduce the stock by quantity", tags =
-	 * "Stock Management")
-	 * 
-	 * @PostMapping("/reduce") public String reduceStock(@RequestParam Long
-	 * productId, @RequestParam BigDecimal quantity,
-	 * 
-	 * @RequestParam Long tenantId, @RequestParam Long branchId) {
-	 * stockService.reduceStock(productId, quantity, tenantId, branchId); return
-	 * "Stock reduced successfully!"; }
-	 */
-	
-	
-	//=========================
-	
-	
-
     @GetMapping
     public List<StockLedgerDTO> getAll(HttpServletRequest request) {
         try {
@@ -96,6 +47,16 @@ public class StockController {
         }
     }
 
+    @GetMapping("/summary/{tenantId}/{branchId}")
+    public ResponseEntity<List<StockLedgerDTO>> getStockSummary(
+            @PathVariable Long tenantId,
+            @PathVariable Long branchId) {
+
+        return ResponseEntity.ok(
+                stockService.getStockSummary(tenantId, branchId)
+        );
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<StockLedgerDTO> getById(@PathVariable Long id) {
         return stockService.getById(id)
@@ -103,17 +64,21 @@ public class StockController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public StockLedgerDTO create(@RequestBody StockLedgerDTO ledger) {
-        return stockService.save(ledger);
+    @PostMapping("/{tenantId}/{branchId}")
+    public StockLedgerDTO create(@PathVariable Long tenantId, @PathVariable Long branchId, @RequestBody StockLedgerDTO ledger) {
+        ledger.setTenantId(tenantId);
+        ledger.setBranchId(branchId);
+        return stockService.createStock(ledger);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<StockLedgerDTO> update(@PathVariable Long id, @RequestBody StockLedgerDTO ledger) {
+    @PutMapping("/{tenantId}/{branchId}/{id}")
+    public ResponseEntity<StockLedgerDTO> update(@PathVariable Long tenantId, @PathVariable Long branchId, @PathVariable Long id, @RequestBody StockLedgerDTO ledger) {
         if (!stockService.getById(id).isPresent()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(stockService.update(id, ledger));
+        ledger.setTenantId(tenantId);
+        ledger.setBranchId(branchId);
+        return ResponseEntity.ok(stockService.updateStock(id, ledger));
     }
 
     @DeleteMapping("/{id}")

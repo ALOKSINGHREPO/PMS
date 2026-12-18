@@ -28,7 +28,7 @@ public class ProductController {
 
 	// -------------------- Add new Product --------------------
 	@Operation(summary = "Add new Product", tags = "Product Management")
-	@PostMapping
+	@PostMapping("/{tenantId}/{branchId}")
 	public ResponseEntity<ProductMasterDTO> create(@PathVariable Long tenantId, @PathVariable Long branchId, @RequestBody ProductMasterDTO req) {
 		req.setTenantId(tenantId);
 		req.setBranchId(branchId); 
@@ -37,11 +37,21 @@ public class ProductController {
 
 	// -------------------- Update Existing Product --------------------
 	@Operation(summary = "Update Existing Product", tags = "Product Management")
-	@PutMapping("/{productId}")
+	@PutMapping("/{tenantId}/{branchId}/{productId}")
 	public ResponseEntity<ProductMasterDTO> update(@PathVariable Long tenantId, @PathVariable Long branchId,
 			@PathVariable Long productId, @RequestBody ProductMasterDTO req) {
 		// Optional: validate tenant/branch match by fetching first
 		return ResponseEntity.ok(service.updateProduct(productId, req));
+	}
+
+	// -------------------- Get all products based on Tenant, Branch, Status  --------------------
+	@Operation(summary = "Get all products based on Tenant, Branch, Status", tags = "Product Management")
+	@GetMapping
+	public ResponseEntity<List<ProductMasterDTO>> list(
+			@RequestParam(required = false) Long tenantId,
+			@RequestParam(required = false) Long branchId,
+			@RequestParam(required = false) ProductStatus status) {
+		return ResponseEntity.ok(service.getAllProducts(tenantId, branchId, status));
 	}
 
 	// -------------------- Get product by Id --------------------
@@ -49,13 +59,5 @@ public class ProductController {
 	@GetMapping("/{productId}")
 	public ResponseEntity<ProductMasterDTO> getProductById(@PathVariable Long productId) {
 		return ResponseEntity.ok(service.getProductById(productId));
-	}
-
-	// -------------------- Get all product based on Tenant , Branch , Status  --------------------
-	@Operation(summary = "Get all product based on Tenant , Branch , Status ", tags = "Product Management")
-	@GetMapping("/{tenantId}/{branchId}/{status}")
-	public ResponseEntity<List<ProductMasterDTO>> list(@PathVariable Long tenantId, @PathVariable Long branchId,
-			@RequestParam(required = false) ProductStatus status) {
-		return ResponseEntity.ok(service.getAllProducts(tenantId, branchId, status));
 	}
 }

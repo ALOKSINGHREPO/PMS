@@ -52,6 +52,12 @@ public class ProductMasterEntity {
 	@Column(name = "tax_rate", precision = 5, scale = 2)
 	private BigDecimal taxRate = BigDecimal.ZERO;
 
+	@Column(name = "opening_stock", precision = 5, scale = 2)
+	private BigDecimal openingStock = BigDecimal.ZERO;
+
+	@Column(name = "current_stock", precision = 5, scale = 2)
+	private BigDecimal currentStock = BigDecimal.ZERO;
+
 	@Column(name = "reorder_level", precision = 12, scale = 3)
 	private BigDecimal reorderLevel = BigDecimal.ZERO;
 

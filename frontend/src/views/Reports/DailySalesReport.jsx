@@ -16,20 +16,57 @@ import {
   Paper,
   Typography,
   Divider,
+  Box,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
 import { PMS_BL_URL } from 'Constant';
 import MuiTypography from '@mui/material/Typography';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
+import { useToast } from '../../../contexts/ToastContext.jsx';
 import Breadcrumb from 'component/Breadcrumb';
 
 const DailySalesReport = () => {
+  const { user, selectedBranch } = useAuth();
+  const { showToast } = useToast();
+  
   const [reportDate, setReportDate] = useState(new Date().toISOString().split('T')[0]);
   const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const fetchReport = () => {
-    fetch(`${PMS_BL_URL}/api/reports/daily-sales?branchId=1&date=${reportDate}`)
-      .then(res => res.json())
-      .then(data => setReport(data))
-      .catch(err => console.error("Error fetching report:", err));
+  const fetchReport = async () => {
+    if (!selectedBranch?.id) {
+      setError('Please select a branch from the dropdown before generating report.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    const token = localStorage.getItem('token');
+    try {
+      const response = await fetch(`${PMS_BL_URL}/api/reports/daily-sales?branchId=${selectedBranch.id}&date=${reportDate}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to fetch report: ${errorText}`);
+      }
+
+      const data = await response.json();
+      setReport(data);
+      showToast("Report generated successfully!", 'success');
+    } catch (err) {
+      console.error("Error fetching report:", err);
+      setError(err.message);
+      showToast("Failed to generate report", 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -46,6 +83,21 @@ const DailySalesReport = () => {
       <Card>
         <CardHeader title="Daily Sales Report" />
         <CardContent>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
+          <Box sx={{ mb: 3, p: 2, bgcolor: 'background.default', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Selected Branch
+            </Typography>
+            <Typography variant="h6" color={selectedBranch ? 'primary' : 'error'}>
+              {selectedBranch ? selectedBranch.branchName : 'No branch selected - Please select a branch from the dropdown above'}
+            </Typography>
+          </Box>
+
           <Grid container spacing={2} sx={{ mb: 3 }}>
             <Grid item xs={12} md={6}>
               <TextField
@@ -62,10 +114,11 @@ const DailySalesReport = () => {
                 variant="contained" 
                 color="primary" 
                 onClick={fetchReport}
+                disabled={loading}
                 fullWidth
                 sx={{ height: '56px' }}
               >
-                Generate Report
+                {loading ? <CircularProgress size={24} /> : 'Generate Report'}
               </Button>
             </Grid>
           </Grid>

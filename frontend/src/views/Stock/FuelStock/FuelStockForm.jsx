@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { Link } from 'react-router-dom';
 import {
-  Container,
   Card,
   CardHeader,
   CardContent,
@@ -16,12 +16,22 @@ import {
   MenuItem,
   Button,
   Grid,
+  Box,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
 import axios from "axios";
 import { PMS_BL_URL } from 'Constant';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
+import { useToast } from '../../../contexts/ToastContext.jsx';
+import Breadcrumb from 'component/Breadcrumb';
 
 export default function StockLedger() {
+  const { user, selectedBranch } = useAuth();
+  const { showToast } = useToast();
   const [ledger, setLedger] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
     productId: "",
     transactionType: "",
@@ -29,21 +39,35 @@ export default function StockLedger() {
   });
 
   useEffect(() => {
-    fetchLedger();
-  }, []);
+    if (selectedBranch?.id) {
+      fetchLedger();
+    }
+  }, [selectedBranch]);
 
   const fetchLedger = async () => {
+    if (!selectedBranch?.id) {
+      setError('Please select a branch from the dropdown before viewing stock ledger.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${PMS_BL_URL}/api/stock-management`, {
+      const response = await axios.get(`${PMS_BL_URL}/api/stock-ledger`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
         params: filters
       });
-      setLedger(response.data);
+      setLedger(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
       console.error("Error fetching ledger", error);
+      setError('Failed to fetch stock ledger');
+      showToast('Failed to fetch stock ledger', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -61,15 +85,36 @@ export default function StockLedger() {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 3 }}>
+    <>
+      <Breadcrumb>
+        <Typography component={Link} to="/" variant="subtitle2" color="inherit" className="link-breadcrumb">
+          Home
+        </Typography>
+        <Typography variant="subtitle2" color="primary" className="link-breadcrumb">
+          Stock Report
+        </Typography>
+      </Breadcrumb>
+
       <Card>
-        <CardHeader
-          title="Stock Ledger"
-          subheader="View all purchase, sale and adjustment transactions"
-        />
+        <CardHeader title="Stock Ledger Report" />
         <CardContent>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
+          <Box sx={{ mb: 3, p: 2, bgcolor: 'background.default', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Selected Branch
+            </Typography>
+            <Typography variant="h6" color={selectedBranch ? 'primary' : 'error'}>
+              {selectedBranch ? selectedBranch.branchName : 'No branch selected - Please select a branch from the dropdown above'}
+            </Typography>
+          </Box>
+
           {/* Filter Section */}
-          <Grid container spacing={2} sx={{ mb: 2 }}>
+          <Grid container spacing={2} sx={{ mb: 3 }}>
             <Grid item xs={12} sm={3}>
               <TextField
                 label="Product ID"
@@ -103,50 +148,64 @@ export default function StockLedger() {
                 fullWidth
               />
             </Grid>
-            <Grid item xs={12} sm={3} sx={{ display: "flex", alignItems: "center" }}>
-              <Button variant="contained" color="primary" onClick={fetchLedger} sx={{ mr: 1 }}>
-                Apply
-              </Button>
-              <Button variant="outlined" color="secondary" onClick={resetFilters}>
-                Reset
+            <Grid item xs={12} sm={3}>
+              <Button 
+                variant="contained" 
+                color="primary" 
+                onClick={fetchLedger}
+                disabled={loading}
+                fullWidth
+                sx={{ height: '56px' }}
+              >
+                {loading ? <CircularProgress size={24} /> : 'Apply Filters'}
               </Button>
             </Grid>
           </Grid>
 
           {/* Ledger Table */}
-          <TableContainer component={Paper}>
+          <TableContainer component={Paper} variant="outlined">
             <Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell><strong>Ledger ID</strong></TableCell>
                   <TableCell><strong>Product ID</strong></TableCell>
+                  <TableCell><strong>Product Name</strong></TableCell>
                   <TableCell><strong>Type</strong></TableCell>
-                  <TableCell><strong>Quantity</strong></TableCell>
-                  <TableCell><strong>Unit Price</strong></TableCell>
+                  <TableCell align="right"><strong>In Qty</strong></TableCell>
+                  <TableCell align="right"><strong>Out Qty</strong></TableCell>
+                  <TableCell align="right"><strong>Balance</strong></TableCell>
+                  <TableCell align="right"><strong>Unit Price</strong></TableCell>
                   <TableCell><strong>Reference No</strong></TableCell>
-                  <TableCell><strong>Remarks</strong></TableCell>
                   <TableCell><strong>Transaction Time</strong></TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {ledger.length > 0 ? (
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={10} align="center">
+                      <CircularProgress />
+                    </TableCell>
+                  </TableRow>
+                ) : ledger.length > 0 ? (
                   ledger.map((row) => (
                     <TableRow key={row.ledgerId}>
                       <TableCell>{row.ledgerId}</TableCell>
                       <TableCell>{row.productId}</TableCell>
+                      <TableCell>{row.productName}</TableCell>
                       <TableCell>{row.transactionType}</TableCell>
-                      <TableCell>{row.quantity}</TableCell>
-                      <TableCell>{row.unitPrice}</TableCell>
+                      <TableCell align="right">{row.inQuantity || 0}</TableCell>
+                      <TableCell align="right">{row.outQuantity || 0}</TableCell>
+                      <TableCell align="right">{row.balance || 0}</TableCell>
+                      <TableCell align="right">₹{row.unitPrice || 0}</TableCell>
                       <TableCell>{row.referenceNo}</TableCell>
-                      <TableCell>{row.remarks}</TableCell>
                       <TableCell>
-                        {new Date(row.transactionTime).toLocaleString()}
+                        {row.transactionTime ? new Date(row.transactionTime).toLocaleString() : '-'}
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={8} align="center">
+                    <TableCell colSpan={10} align="center">
                       <Typography variant="body2" color="textSecondary">
                         No records found
                       </Typography>
@@ -158,6 +217,6 @@ export default function StockLedger() {
           </TableContainer>
         </CardContent>
       </Card>
-    </Container>
+    </>
   );
 }

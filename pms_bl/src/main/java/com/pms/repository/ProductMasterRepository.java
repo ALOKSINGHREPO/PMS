@@ -10,6 +10,8 @@ import com.pms.utility.ProductStatus;
 @Repository
 public interface ProductMasterRepository extends JpaRepository<ProductMasterEntity, Long> {
 	List<ProductMasterEntity> findByTenantIdAndBranchIdAndProductCode(Long tenantId, Long branchId, String productCode);
+	ProductMasterEntity findByTenantIdAndBranchIdAndProductId(Long tenantId, Long branchId, Long productId);
+	
 
 	List<ProductMasterEntity> findByTenantIdAndBranchId(Long tenantId, Long branchId);
 

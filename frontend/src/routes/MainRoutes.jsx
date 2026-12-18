@@ -34,11 +34,10 @@ const ViewBranch = Loadable(lazy(() => import('views/Branch/ViewBranch')));
 const ProductSale = Loadable(lazy(() => import('views/Sale/ProductSale/ProductSaleForm')));
 const FuelSale = Loadable(lazy(() => import('views/Sale/FuelSale/FuelSaleForm')));
 
-// Financial Management
-const CashRegister = Loadable(lazy(() => import('views/CashRegister')));
-const Expenses = Loadable(lazy(() => import('views/Expenses')));
-const CreditCustomer = Loadable(lazy(() => import('views/CreditCustomer')));
-const CreditTransaction = Loadable(lazy(() => import('views/CreditTransaction')));
+// Financial Management 
+const CreditCustomerList = Loadable(lazy(() => import('views/Finance/CreditCustomer/CreditCustomerList')));
+const CreditCustomerForm = Loadable(lazy(() => import('views/Finance/CreditCustomer/CreditCustomerForm')));
+const CreditCustomerDetails = Loadable(lazy(() => import('views/Finance/CreditCustomer/CreditCustomerDetails')));
 
 // System
 const AuditLog = Loadable(lazy(() => import('views/AuditLog')));
@@ -80,21 +79,54 @@ const SystemProperties = Loadable(lazy(() => import('views/SystemProperties')));
 
 // Fuel Management
 const FuelTank = Loadable(lazy(() => import('views/fuel/FuelTank')));
-const FuelPrice = Loadable(lazy(() => import('views/fuel/FuelPrice')));
-const FuelDispenser = Loadable(lazy(() => import('views/fuel/FuelDispenser')));
+const FuelPrice = Loadable(lazy(() => import('views/fuel/FuelPrice/FuelPriceList')));
+const FuelDispenser = Loadable(lazy(() => import('views/fuel/FuelDispenser/FuelDispenserList')));
 const FuelDispenserForm = Loadable(lazy(() => import('views/fuel/FuelDispenser/FuelDispenserForm')));
+const DispenserTankMappingList = Loadable(lazy(() => import('views/fuel/DispenserTankMapping/DispenserTankMappingList')));
+const DispenserTankMappingForm = Loadable(lazy(() => import('views/fuel/DispenserTankMapping/DispenserTankMappingForm')));
 const FuelTankForm = Loadable(lazy(() => import('views/fuel/FuelTank/FuelTankForm')));
 const FuelPriceForm = Loadable(lazy(() => import('views/fuel/FuelPrice/FuelPriceForm')));
+const TankMonitoringDashboard = Loadable(lazy(() => import('views/fuel/TankMonitoring/TankMonitoringDashboard')));
+const TankTransactionForm = Loadable(lazy(() => import('views/fuel/TankTransaction/TankTransactionForm')));
+const TankTransactionList = Loadable(lazy(() => import('views/fuel/TankTransaction/TankTransactionList')));
+const NozzleList = Loadable(lazy(() => import('views/fuel/Nozzle/NozzleList')));
+const NozzleForm = Loadable(lazy(() => import('views/fuel/Nozzle/NozzleForm')));
+const NozzleStaffAssignment = Loadable(lazy(() => import('views/fuel/Nozzle/NozzleStaffAssignment')));
+
+
 
 // Reports & Dashboard
 const EnhancedDashboard = Loadable(lazy(() => import('views/Dashboard/EnhancedDashboard')));
 const DailySalesReport = Loadable(lazy(() => import('views/Reports/DailySalesReport')));
+const TankLevelReport = Loadable(lazy(() => import('views/Reports/TankLevelReport')));
+const FuelDispenserReport = Loadable(lazy(() => import('views/Reports/FuelDispenserReport')));
 
+// Sale Management
+const FuelSaleList = Loadable(lazy(() => import('views/Sale/FuelSale/FuelSaleList')));
+
+// Product Management
+const ProductList = Loadable(lazy(() => import('views/Product/ProductList')));
+const ProductForm = Loadable(lazy(() => import('views/Product/ProductForm')));
+
+// Stock Management
 const ProductStockDetails = Loadable(lazy(() => import('views/Stock/ProductStock')));
 const CreateProductStock = Loadable(lazy(() => import('views/Stock/ProductStock/ProductStockForm')));
 const UpdateProductStock = Loadable(lazy(() => import('views/Stock/ProductStock/UpdateProductStockForm')));
 const ViewProductStock = Loadable(lazy(() => import('views/Stock/ProductStock/ViewProductStockForm')));
+const ProductStockList = Loadable(lazy(() => import('views/Stock/ProductStock/ProductStockList')));
 const FuelStock = Loadable(lazy(() => import('views/Stock/FuelStock')));
+
+// fuel operation
+const FuelShiftList = Loadable(lazy(() => import('views/fuel/FuelShift/FuelShiftList')));
+const FuelShiftForm = Loadable(lazy(() => import('views/fuel/FuelShift/FuelShiftForm')));
+const FuelShiftCloseForm = Loadable(lazy(() => import('views/fuel/FuelShift/FuelShiftCloseForm')));
+
+// reconciliation Routes
+const DispenserReconciliationList = Loadable(lazy(() => import('views/fuel/Reconciliation/DispenserReconciliationList')));
+const DispenserReconciliationCreate = Loadable(lazy(() => import('views/fuel/Reconciliation/DispenserReconciliationCreate')));
+const TankReconciliationCreate = Loadable(lazy(() => import('views/fuel/Reconciliation/TankReconciliationCreate')));
+const TankReconciliationList = Loadable(lazy(() => import('views/fuel/Reconciliation/TankReconciliationList')));
+
 
 // ==============================|| MAIN ROUTES ||============================== //
 
@@ -117,6 +149,7 @@ const MainRoutes = [
       {path: '/', element: <EnhancedDashboard />},
       { path: '/dashboard', element: <EnhancedDashboard />},
       { path: '/dashboard/default', element: <EnhancedDashboard />},
+      { path: '/dashboard/enhanced', element: <EnhancedDashboard />},
       { path: '/utils/util-typography', element: <UtilsTypography /> },
       { path: '/sample-page', element: <SamplePage /> },
       { path: '/reports/sale-report', element: <SaleReport /> },
@@ -142,10 +175,12 @@ const MainRoutes = [
       { path: '/stock/fuel/fuel-stock', element: <FuelStock /> },
       
       // Financial Management Routes
-      { path: '/financial/cash-register', element: <CashRegister /> },
-      { path: '/financial/expenses', element: <Expenses /> },
-      { path: '/financial/credit-customers', element: <CreditCustomer /> },
-      { path: '/financial/credit-transactions', element: <CreditTransaction /> },
+      //{ path: '/financial/cash-register', element: <CashRegister /> },
+      //{ path: '/financial/expenses', element: <Expenses /> }, 
+      { path: '/financial/credit-customers', element: <CreditCustomerList /> }, 
+      { path: '/financial/credit-customers/add', element: <CreditCustomerForm /> }, 
+      { path: '/financial/credit-customers/view/:id', element: <CreditCustomerDetails /> }, 
+      //{ path: '/financial/credit-transactions', element: <CreditTransaction /> },
       
       // System Routes
       { path: '/system/audit-log', element: <AuditLog /> },
@@ -189,10 +224,57 @@ const MainRoutes = [
       { path: '/fuel/dispenser', element: <FuelDispenser /> },
       { path: '/fuel/dispenser/create', element: <FuelDispenserForm /> },
       { path: '/fuel/dispenser/edit/:id', element: <FuelDispenserForm /> },
+      { path: '/fuel/dispenser-tank-mapping', element: <DispenserTankMappingList /> },
+      { path: '/fuel/dispenser-tank-mapping/create', element: <DispenserTankMappingForm /> },
+      { path: '/fuel/dispenser-tank-mapping/edit/:id', element: <DispenserTankMappingForm /> },
+      { path: '/fuel/nozzles', element: <NozzleList /> },
+      { path: '/fuel/nozzles/create', element: <NozzleForm /> },
+      { path: '/fuel/nozzles/edit/:id', element: <NozzleForm /> },
+      { path: '/fuel/nozzles/staff-assignment', element: <NozzleStaffAssignment /> },
+      { path: '/fuel/nozzle-staff-assignment', element: <NozzleStaffAssignment /> },
+      { path: '/fuel/tank-monitoring', element: <TankMonitoringDashboard /> },
+      { path: '/fuel/tank-transaction/create', element: <TankTransactionForm /> },
+      { path: '/fuel/tank-transaction/list', element: <TankTransactionList /> },
+  
+     
+       
+      // Fuel Operation  Routes
+      { path: '/fuel/shift/list', element: <FuelShiftList /> },
+      { path: '/fuel/shift/create', element: <FuelShiftForm /> },
+      { path: '/fuel/shift/close/:id', element: <FuelShiftCloseForm /> },
+        
+
+      // reconciliation Routes
+      { path: '/fuel/reconciliation/dispenser', element: <DispenserReconciliationList /> },
+      { path: '/fuel/reconciliation/dispenser/create', element: <DispenserReconciliationCreate /> },
+      { path: '/fuel/reconciliation/tank', element: <TankReconciliationList /> },
+      { path: '/fuel/reconciliation/tank/create', element: < TankReconciliationCreate/> },
+
+
+      
+      // Product Management Routes
+      { path: '/product/list', element: <ProductList /> },
+      { path: '/product/create', element: <ProductForm /> },
+      { path: '/product/edit/:id', element: <ProductForm /> },
+      
+      // Stock Management Routes
+      { path: '/stock/product-stock', element: <ProductStockList /> },
+      { path: '/stock/product-stock/add', element: <CreateProductStock /> },
+      { path: '/stock/product-stock/edit/:id', element: <UpdateProductStock /> },
+      { path: '/stock/product-stock/view/:id', element: <ViewProductStock /> },
+      { path: '/stock/fuel-stock', element: <FuelStock /> },
       
       // Dashboard & Reports Routes
       { path: '/dashboard/enhanced', element: <EnhancedDashboard /> },
       { path: '/reports/daily-sales', element: <DailySalesReport /> },
+      { path: '/reports/sale-report', element: <DailySalesReport /> },
+      { path: '/reports/stock-report', element: <FuelStock /> },
+      { path: '/reports/tank-level', element: <TankLevelReport /> },
+      { path: '/reports/dispenser-usage', element: <FuelDispenserReport /> },
+      
+      // Sale Management Routes
+      { path: '/sale/fuel/fuel-sale', element: <FuelSale /> },
+      { path: '/sale/fuel/fuel-sale-list', element: <FuelSaleList /> },
       
       // Lock Screen Demo
       { path: '/lock-screen-demo', element: <LockScreenDemo /> },

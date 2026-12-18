@@ -1,16 +1,16 @@
 package com.pms.entity;
 
 import lombok.Data;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.ToString;
 import lombok.AllArgsConstructor;
 
 import javax.persistence.*;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -30,21 +30,36 @@ public class FuelDispenserEntity {
     private Long tenantId;
     private Long branchId;
 
-    private String name;
+    @Column(name = "dispenser_code")
+    private String dispenserCode;
 
-    @Column(name = "fuel_type")
-    private String fuelType;
+    private String name;
 
     private String status;
 
     private String location;
 
+    // Operational fields
+    private String serialNumber;
     private String manufacturer;
+    private String model;
+    private LocalDate installationDate;
+    private LocalDate lastCalibrationDate;
+    private LocalDate nextCalibrationDueDate;
+    private BigDecimal flowRate;
+    private BigDecimal maxDispensePerTransaction;
+    private BigDecimal totalDispensed;
+    private BigDecimal currentReading;
 
-    private Double capacity;
-    
-    private Long tank_id;
-    
+    // Hardware integration fields
+    private String ipAddress;
+    private String hardwareStatus;
+
+    @OneToMany(mappedBy = "dispenser", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonManagedReference
+    @ToString.Exclude
+    private List<DispenserTankMappingEntity> dispenserTankMappings;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -55,6 +70,6 @@ public class FuelDispenserEntity {
     public void preUpdate() {
         updatedAt = LocalDateTime.now();
     }
-    
-    
+
+
 }

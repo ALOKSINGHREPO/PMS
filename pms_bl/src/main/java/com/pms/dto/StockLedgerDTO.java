@@ -39,6 +39,8 @@ public class StockLedgerDTO {
 
 	private LocalDateTime transactionTime = LocalDateTime.now();
 
+	private BigDecimal reorderLevel;
+	
 	public boolean isEmpty() {
 		// TODO Auto-generated method stub
 		return false;

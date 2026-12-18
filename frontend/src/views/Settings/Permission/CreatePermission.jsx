@@ -10,6 +10,7 @@ import {
   Switch,
   FormControlLabel,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from 'axios';
 import MuiTypography from '@mui/material/Typography';
 import Breadcrumb from 'component/Breadcrumb';
@@ -64,6 +65,17 @@ export default function CreatePermission() {
           Create Permission
         </MuiTypography>
       </Breadcrumb>
+      
+      <Button
+        component={Link}
+        to="/settings/permission"
+        variant="outlined"
+        startIcon={<ArrowBackIcon />}
+        sx={{ mb: 2 }}
+      >
+        Back
+      </Button>
+      
       <Card>
         <CardContent>
           <h2>Create Permission</h2>

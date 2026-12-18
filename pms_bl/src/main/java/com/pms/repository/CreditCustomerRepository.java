@@ -8,15 +8,33 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface CreditCustomerRepository extends JpaRepository<CreditCustomerEntity, Long> {
-    
-    List<CreditCustomerEntity> findByBranchId(Long branchId);
-    
-    List<CreditCustomerEntity> findByTenantId(Long tenantId);
-    
-    Optional<CreditCustomerEntity> findByCustomerCode(String customerCode);
-    
-    List<CreditCustomerEntity> findByStatus(CreditCustomerEntity.CustomerStatus status);
-    
-    List<CreditCustomerEntity> findByCustomerNameContaining(String customerName);
+public interface CreditCustomerRepository
+        extends JpaRepository<CreditCustomerEntity, Long> {
+
+    List<CreditCustomerEntity>
+    findByTenantIdAndBranchId(
+            Long tenantId,
+            Long branchId
+    );
+
+    Optional<CreditCustomerEntity>
+    findByIdAndTenantIdAndBranchId(
+            Long id,
+            Long tenantId,
+            Long branchId
+    );
+
+    Optional<CreditCustomerEntity>
+    findByTenantIdAndBranchIdAndCustomerCode(
+            Long tenantId,
+            Long branchId,
+            String customerCode
+    );
+
+    List<CreditCustomerEntity>
+    findByTenantIdAndBranchIdAndStatus(
+            Long tenantId,
+            Long branchId,
+            String status
+    );
 }

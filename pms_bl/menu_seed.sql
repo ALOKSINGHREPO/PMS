@@ -10,6 +10,10 @@ UPDATE menu_item SET roles = 'ADMIN' WHERE menu_id IN ('settings', 'user_mgmt', 
 INSERT IGNORE INTO menu_item (menu_id, name, parent_id, title, caption, type, url, roles) VALUES
 ('fuel-dispensers', 'dispenser', 'master_config', 'Fuel Dispensers', 'Dispenser Management', 'item', '/fuel/dispenser', 'ADMIN,MANAGER,ATTENDANT');
 
+-- Add dispenser-tank mapping menu item for advanced configuration
+INSERT IGNORE INTO menu_item (menu_id, name, parent_id, title, caption, type, url, roles) VALUES
+('dispenser-tank-mapping', 'dispenser-tank-mapping', 'master_config', 'Dispenser Tank Mapping', 'Multi-Tank Dispenser Configuration', 'item', '/fuel/dispenser-tank-mapping', 'ADMIN,MANAGER');
+
 -- Map the existing tenant row to the Company menu (tenant data is the company)
 UPDATE menu_item SET title = 'Company', caption = 'Company', icon = 'BusinessOutlinedIcon', url = '/company/company-details', sort_order = 60 WHERE menu_id = 'tenant';
 

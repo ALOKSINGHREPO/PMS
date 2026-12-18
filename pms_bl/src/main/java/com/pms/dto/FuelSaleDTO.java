@@ -14,6 +14,7 @@ public class FuelSaleDTO {
 	private Long tenantId;
 	private Long branchId;
 	private Long dispenserId;
+	private Long nozzleId; // Added for nozzle-based sales
 	private Long staffId;
 	private Long fuelTypeId;
 

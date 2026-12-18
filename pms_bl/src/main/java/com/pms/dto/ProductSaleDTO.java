@@ -13,38 +13,40 @@ public class ProductSaleDTO {
 
 	private Long saleId;
 
-	private Long tenantId;
+    private Long tenantId;
 
-	private Long branchId;
+    private Long branchId;
 
-	private Long productId;
+    private Long productId;
 
-	private BigDecimal quantity;
+    private BigDecimal quantity;
 
-	private BigDecimal unitPrice;
+    private BigDecimal unitPrice;
 
-	private BigDecimal taxRate = BigDecimal.ZERO;
+    private BigDecimal taxRate = BigDecimal.ZERO;
 
-	private BigDecimal taxAmount;
+    private BigDecimal discount = BigDecimal.ZERO;
 
-	private BigDecimal subTotal;
+    private BigDecimal taxAmount;
 
-	private BigDecimal totalAmount;
+    private BigDecimal subTotal;
 
-	private String paymentMode;
+    private BigDecimal totalAmount;
 
-	private String paymentMethod;
+    private String paymentMode;
 
-	private Long staffId;
+    private String paymentMethod;
 
-	private String customerName;
+    private Long staffId;
 
-	private LocalDateTime saleTime = LocalDateTime.now();
+    private String customerName;
 
-	private String referenceNo;
-	
-	private String receiptPath;
+    private LocalDateTime saleTime = LocalDateTime.now();
 
-	@Lob
-    private byte[] receiptPdf;  
+    private String referenceNo;
+
+    private String receiptPath;
+
+    @Lob
+    private byte[] receiptPdf;
 }

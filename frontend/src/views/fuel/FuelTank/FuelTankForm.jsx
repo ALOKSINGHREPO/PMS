@@ -141,9 +141,11 @@ export default function FuelTankForm() {
     }
 
     const token = localStorage.getItem('token');
+    const tenantId = user?.tenantId;
+    const branchId = selectedBranch?.id;
     const url = isEdit 
-      ? `${PMS_BL_URL}/api/tank/${id}`
-      : `${PMS_BL_URL}/api/tank`;
+      ? `${PMS_BL_URL}/api/tank/${tenantId}/${branchId}/${id}`
+      : `${PMS_BL_URL}/api/tank/${tenantId}/${branchId}`;
     
     const method = isEdit ? 'PUT' : 'POST';
 
@@ -155,8 +157,6 @@ export default function FuelTankForm() {
       currentLevel: formData.currentLevel ? parseFloat(formData.currentLevel) : 0,
       minimumLevel: formData.minimumLevel ? parseFloat(formData.minimumLevel) : 0,
       status: formData.isActive ? 'ACTIVE' : 'INACTIVE',
-      tenantId: formData.tenantId || user?.tenantId,
-      branchId: selectedBranch?.id || null,
     };
 
     try {

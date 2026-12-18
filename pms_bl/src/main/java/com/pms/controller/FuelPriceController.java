@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,8 +28,9 @@ public class FuelPriceController {
     private FuelPriceService priceService;
 
     @Operation(summary = "Add New Price")
-    @PostMapping
-    public ResponseEntity<FuelPriceHistoryEntity> addPrice(@RequestBody FuelPriceHistoryEntity price) {
+    @PostMapping("/{tenantId}/{branchId}")
+    public ResponseEntity<FuelPriceHistoryEntity> addPrice(@PathVariable Long tenantId, @PathVariable Long branchId, @RequestBody FuelPriceHistoryEntity price) {
+        price.setTenantId(tenantId);
         return ResponseEntity.ok(priceService.addPrice(price));
     }
 

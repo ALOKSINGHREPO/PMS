@@ -1,175 +1,224 @@
 package com.pms.entity;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
 import javax.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "credit_transactions")
+@Table(
+    name = "credit_customer_transaction",
+    indexes = {
+        @Index(
+            name = "idx_credit_transaction_customer",
+            columnList = "customer_id"
+        ),
+        @Index(
+            name = "idx_credit_transaction_tenant_branch_customer",
+            columnList = "tenant_id, branch_id, customer_id"
+        ),
+        @Index(
+            name = "idx_credit_transaction_date",
+            columnList = "tenant_id, branch_id, transaction_date"
+        )
+    }
+)
+@Getter
+@Setter
 public class CreditTransactionEntity {
-    
+
+    // =========================================================
+    // ID
+    // =========================================================
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
-    @Column(name = "tenant_id", nullable = false)
+
+
+    // =========================================================
+    // TENANT
+    // =========================================================
+
+    @Column(
+        name = "tenant_id",
+        nullable = false
+    )
     private Long tenantId;
-    
-    @Column(name = "branch_id", nullable = false)
+
+
+    // =========================================================
+    // BRANCH
+    // =========================================================
+
+    @Column(
+        name = "branch_id",
+        nullable = false
+    )
     private Long branchId;
-    
-    @Column(name = "customer_id", nullable = false)
+
+
+    // =========================================================
+    // CUSTOMER
+    // =========================================================
+
+    @Column(
+        name = "customer_id",
+        nullable = false
+    )
     private Long customerId;
-    
-    @Enumerated(EnumType.STRING)
-    @Column(name = "transaction_type", nullable = false)
-    private TransactionType transactionType;
-    
-    @Column(name = "transaction_date", nullable = false)
-    private LocalDateTime transactionDate;
-    
-    @Column(name = "amount", nullable = false, precision = 12, scale = 2)
+
+
+    /*
+     * Actual JPA relationship.
+     *
+     * This uses the same customer_id column.
+     *
+     * insertable = false
+     * updatable = false
+     *
+     * means customerId remains the value used
+     * when creating transactions, while customer
+     * is available for reading.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+        name = "customer_id",
+        referencedColumnName = "id",
+        insertable = false,
+        updatable = false,
+        foreignKey = @ForeignKey(
+            name = "fk_credit_transaction_customer"
+        )
+    )
+    private CreditCustomerEntity customer;
+
+
+    // =========================================================
+    // TRANSACTION TYPE
+    // =========================================================
+
+    @Column(
+        name = "transaction_type",
+        nullable = false,
+        length = 30
+    )
+    private String transactionType;
+
+
+    // =========================================================
+    // AMOUNT
+    // =========================================================
+
+    @Column(
+        name = "amount",
+        nullable = false,
+        precision = 15,
+        scale = 2
+    )
     private BigDecimal amount;
-    
-    @Column(name = "balance_before", nullable = false, precision = 12, scale = 2)
+
+
+    // =========================================================
+    // BALANCE BEFORE
+    // =========================================================
+
+    @Column(
+        name = "balance_before",
+        nullable = false,
+        precision = 15,
+        scale = 2
+    )
     private BigDecimal balanceBefore;
-    
-    @Column(name = "balance_after", nullable = false, precision = 12, scale = 2)
+
+
+    // =========================================================
+    // BALANCE AFTER
+    // =========================================================
+
+    @Column(
+        name = "balance_after",
+        nullable = false,
+        precision = 15,
+        scale = 2
+    )
     private BigDecimal balanceAfter;
-    
-    @Enumerated(EnumType.STRING)
-    @Column(name = "payment_mode")
-    private PaymentMode paymentMode;
-    
-    @Column(name = "reference_number", length = 50)
-    private String referenceNumber;
-    
-    @Column(name = "remarks")
+
+
+    // =========================================================
+    // TRANSACTION DATE
+    // =========================================================
+
+    @Column(
+        name = "transaction_date",
+        nullable = false
+    )
+    private LocalDate transactionDate;
+
+
+    // =========================================================
+    // REFERENCE
+    // =========================================================
+
+    @Column(
+        name = "reference_no",
+        length = 100
+    )
+    private String referenceNo;
+
+
+    // =========================================================
+    // REMARKS
+    // =========================================================
+
+    @Column(
+        name = "remarks",
+        length = 500
+    )
     private String remarks;
-    
-    @Column(name = "created_by")
-    private Long createdBy;
-    
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt = LocalDateTime.now();
-    
-    public enum TransactionType {
-        SALE, PAYMENT, ADJUSTMENT
-    }
-    
-    public enum PaymentMode {
-        CASH, BANK_TRANSFER, CHEQUE, CARD
-    }
 
-    public Long getId() {
-        return id;
-    }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    // =========================================================
+    // CREATED AT
+    // =========================================================
 
-    public Long getTenantId() {
-        return tenantId;
-    }
+    @Column(
+        name = "created_at",
+        nullable = false
+    )
+    private LocalDateTime createdAt;
 
-    public void setTenantId(Long tenantId) {
-        this.tenantId = tenantId;
-    }
 
-    public Long getBranchId() {
-        return branchId;
-    }
+    // =========================================================
+    // PRE PERSIST
+    // =========================================================
 
-    public void setBranchId(Long branchId) {
-        this.branchId = branchId;
-    }
+    @PrePersist
+    protected void onCreate() {
 
-    public Long getCustomerId() {
-        return customerId;
-    }
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
 
-    public void setCustomerId(Long customerId) {
-        this.customerId = customerId;
-    }
+        if (transactionDate == null) {
+            transactionDate = LocalDate.now();
+        }
 
-    public TransactionType getTransactionType() {
-        return transactionType;
-    }
+        if (amount == null) {
+            amount = BigDecimal.ZERO;
+        }
 
-    public void setTransactionType(TransactionType transactionType) {
-        this.transactionType = transactionType;
-    }
+        if (balanceBefore == null) {
+            balanceBefore = BigDecimal.ZERO;
+        }
 
-    public LocalDateTime getTransactionDate() {
-        return transactionDate;
-    }
-
-    public void setTransactionDate(LocalDateTime transactionDate) {
-        this.transactionDate = transactionDate;
-    }
-
-    public BigDecimal getAmount() {
-        return amount;
-    }
-
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
-
-    public BigDecimal getBalanceBefore() {
-        return balanceBefore;
-    }
-
-    public void setBalanceBefore(BigDecimal balanceBefore) {
-        this.balanceBefore = balanceBefore;
-    }
-
-    public BigDecimal getBalanceAfter() {
-        return balanceAfter;
-    }
-
-    public void setBalanceAfter(BigDecimal balanceAfter) {
-        this.balanceAfter = balanceAfter;
-    }
-
-    public PaymentMode getPaymentMode() {
-        return paymentMode;
-    }
-
-    public void setPaymentMode(PaymentMode paymentMode) {
-        this.paymentMode = paymentMode;
-    }
-
-    public String getReferenceNumber() {
-        return referenceNumber;
-    }
-
-    public void setReferenceNumber(String referenceNumber) {
-        this.referenceNumber = referenceNumber;
-    }
-
-    public String getRemarks() {
-        return remarks;
-    }
-
-    public void setRemarks(String remarks) {
-        this.remarks = remarks;
-    }
-
-    public Long getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(Long createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+        if (balanceAfter == null) {
+            balanceAfter = BigDecimal.ZERO;
+        }
     }
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   TextField,
   Button,
@@ -15,6 +15,7 @@ import {
   Typography,
   Box,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from 'axios';
 import { PMS_BL_URL } from 'Constant';
 
@@ -151,6 +152,17 @@ const CreateUser = () => {
       <Box sx={{ mb: 3 }}>
         <Typography variant="h4">Create User</Typography>
       </Box>
+      
+      <Button
+        component={Link}
+        to="/settings/user"
+        variant="outlined"
+        startIcon={<ArrowBackIcon />}
+        sx={{ mb: 2 }}
+      >
+        Back
+      </Button>
+      
       <Card>
         <CardContent>
           <form onSubmit={handleSubmit}>

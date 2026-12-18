@@ -90,8 +90,8 @@ public class FuelTankController {
     }
 
     @Operation(summary = "Create a new fuel tank")
-    @PostMapping
-    public ResponseEntity<?> create(@RequestBody FuelTankDTO tankDTO) {
+    @PostMapping("/{tenantId}/{branchId}")
+    public ResponseEntity<?> create(@PathVariable Long tenantId, @PathVariable Long branchId, @RequestBody FuelTankDTO tankDTO) {
         String validationError = validateLevels(tankDTO.getCapacity(), tankDTO.getCurrentLevel(), tankDTO.getMinimumLevel());
         if (validationError != null) {
             return ResponseEntity.badRequest().body(validationError);
@@ -102,8 +102,8 @@ public class FuelTankController {
         tank.setCurrentLevel(tankDTO.getCurrentLevel() != null ? tankDTO.getCurrentLevel() : java.math.BigDecimal.ZERO);
         tank.setMinimumLevel(tankDTO.getMinimumLevel() != null ? tankDTO.getMinimumLevel() : BigDecimal.ZERO);
         tank.setIsActive(tankDTO.getStatus() != null && tankDTO.getStatus().equals("ACTIVE"));
-        tank.setTenantId(tankDTO.getTenantId());
-        tank.setBranchId(tankDTO.getBranchId());
+        tank.setTenantId(tenantId);
+        tank.setBranchId(branchId);
         
         // Set fuel type entity if fuelTypeId is provided
         if (tankDTO.getFuelTypeId() != null) {
@@ -115,8 +115,8 @@ public class FuelTankController {
     }
 
     @Operation(summary = "Update a fuel tank by ID")
-    @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable Long id, @RequestBody FuelTankDTO tankDTO) {
+    @PutMapping("/{tenantId}/{branchId}/{id}")
+    public ResponseEntity<?> update(@PathVariable Long tenantId, @PathVariable Long branchId, @PathVariable Long id, @RequestBody FuelTankDTO tankDTO) {
         return fuelTankRepository.findById(id)
                 .map(existing -> {
                     Double capacity = tankDTO.getCapacity() != null ? tankDTO.getCapacity().doubleValue() : existing.getCapacity();
@@ -132,8 +132,8 @@ public class FuelTankController {
                     existing.setCurrentLevel(currentLevel);
                     existing.setMinimumLevel(minimumLevel);
                     existing.setIsActive(tankDTO.getStatus() != null && tankDTO.getStatus().equals("ACTIVE"));
-                    existing.setTenantId(tankDTO.getTenantId() != null ? tankDTO.getTenantId() : existing.getTenantId());
-                    existing.setBranchId(tankDTO.getBranchId() != null ? tankDTO.getBranchId() : existing.getBranchId());
+                    existing.setTenantId(tenantId);
+                    existing.setBranchId(branchId);
                     
                     // Update fuel type entity if fuelTypeId is provided
                     if (tankDTO.getFuelTypeId() != null) {

@@ -2,11 +2,13 @@ package com.pms.service.hardware;
 
 import com.pms.entity.FuelDispenserEntity;
 import com.pms.entity.FuelTankEntity;
+import com.pms.entity.DispenserTankMappingEntity;
 import com.pms.dto.PumpCommandDTO;
 import com.pms.dto.PumpStatusDTO;
 import com.pms.utility.MapUtil;
 import com.pms.repository.FuelDispenserRepository;
 import com.pms.repository.FuelTankRepository;
+import com.pms.repository.DispenserTankMappingRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -25,6 +27,9 @@ public class PumpService {
 
     @Autowired
     private FuelTankRepository tankRepository;
+
+    @Autowired
+    private DispenserTankMappingRepository mappingRepository;
 
     @Autowired(required = false)
     private SimpMessagingTemplate messagingTemplate;
@@ -47,9 +52,12 @@ public class PumpService {
                 return CompletableFuture.completedFuture(createErrorResponse("Dispenser not found"));
             }
 
-            // Check tank availability
-            FuelTankEntity tank = tankRepository.findById(dispenser.get().getTank_id())
-                    .orElse(null);
+            // Check tank availability via dispenser_tank_mapping
+            List<DispenserTankMappingEntity> mappings = mappingRepository.findByDispenserId(dispenserId);
+            if (mappings.isEmpty()) {
+                return CompletableFuture.completedFuture(createErrorResponse("No tank mapped to dispenser"));
+            }
+            FuelTankEntity tank = mappings.get(0).getTank();
             if (tank == null || tank.getCurrentStock() < amount) {
                 return CompletableFuture.completedFuture(createErrorResponse("Insufficient fuel in tank"));
             }
@@ -223,13 +231,11 @@ public class PumpService {
     }
 
     private void updateTankStock(Long dispenserId, double amountDelivered) {
-        Optional<FuelDispenserEntity> dispenser = dispenserRepository.findById(dispenserId);
-        if (dispenser.isPresent()) {
-            Optional<FuelTankEntity> tank = tankRepository.findById(dispenser.get().getTank_id());
-            if (tank.isPresent()) {
-                tank.get().setCurrentStock(tank.get().getCurrentStock() - amountDelivered);
-                tankRepository.save(tank.get());
-            }
+        List<DispenserTankMappingEntity> mappings = mappingRepository.findByDispenserId(dispenserId);
+        if (!mappings.isEmpty() && mappings.get(0).getTank() != null) {
+            FuelTankEntity tank = mappings.get(0).getTank();
+            tank.setCurrentStock(tank.getCurrentStock() - amountDelivered);
+            tankRepository.save(tank);
         }
     }
 

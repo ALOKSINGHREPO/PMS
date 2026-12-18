@@ -19,6 +19,7 @@ import {
   Divider,
   Typography,
 } from "@mui/material";
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from "axios";
 import MuiTypography from '@mui/material/Typography';
 import Breadcrumb from 'component/Breadcrumb';
@@ -183,6 +184,17 @@ export default function CreateStaff() {
           Create New Staff 
           </MuiTypography>
       </Breadcrumb>
+      
+      <Button
+        component={Link}
+        to="/staff/staff-details"
+        variant="outlined"
+        startIcon={<ArrowBackIcon />}
+        sx={{ mb: 2 }}
+      >
+        Back
+      </Button>
+      
       <Card>
         <CardContent>
           
